@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SafarGo – Bus Ticket Booking</title>
+<meta name="claude:search" content="A bus ticket booking portal for Indian cities. Search a route and date, compare buses by time, type and fare, filter by AC, non-AC or sleeper and sort by fare or rating, pick seats and boarding points, apply a coupon, pay with UPI, card or net banking in a demo checkout, get a ticket with a PNR, and cancel bookings for a refund. Highway-sign green design, like a redBus-style travel booking website.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4F6FB;--surface:#FFFFFF;--ink:#17233B;--muted:#64718A;--line:#DCE3F0;--accent:#635BDB;--on:#FFFFFF;--pick:#FFB547;--taken:#D5DCE8;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101729;--surface:#19243B;--ink:#EDF1FF;--muted:#AAB5D0;--line:#33415F;--accent:#9B8CFF;--on:#101729;--pick:#FFC46B;--taken:#3B4966;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101729;--surface:#19243B;--ink:#EDF1FF;--muted:#AAB5D0;--line:#33415F;--accent:#9B8CFF;--on:#101729;--pick:#FFC46B;--taken:#3B4966;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:linear-gradient(135deg,rgba(246,248,255,.82),rgba(237,239,255,.78)),url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=2200&q=90') center/cover fixed;color:var(--ink);font-family:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.45}
+main{max-width:820px;margin:0 auto;padding:1.25rem 1rem 3rem}
+nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+.logo{font-weight:800;font-size:1.5rem;letter-spacing:-.02em;color:var(--accent);background:none;border:none;padding:0}
+.sign{background:linear-gradient(100deg,rgba(18,24,55,.82),rgba(70,55,160,.48)),url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1900&q=90') center 48%/cover;color:var(--on);border-radius:14px;padding:1.6rem 1.35rem 2.4rem;border:3px solid var(--surface);outline:2px solid var(--accent);margin-bottom:1.25rem;position:relative;overflow:hidden;box-shadow:0 10px 28px -14px var(--accent)}
+.sign::after{content:"";position:absolute;left:0;right:0;bottom:14px;height:4px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.6) 0 28px,transparent 28px 52px)}
+.sign h1{margin:0;font-size:clamp(1.6rem,5vw,2.4rem);font-weight:800;line-height:1.1}
+.sign p{margin:.35rem 0 0;opacity:.9}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem}
+form.search{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:.6rem;align-items:end}
+label{display:flex;flex-direction:column;gap:.25rem;font-size:.82rem;color:var(--muted)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.55rem .6rem;width:100%}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:.5rem .9rem}
+.go{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600;padding:.6rem 1.1rem}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--pick);outline-offset:2px}
+.list{display:flex;flex-direction:column;gap:.6rem;margin-top:1rem}
+.bus{display:grid;grid-template-columns:1.4fr 1fr auto;gap:.75rem;align-items:center}
+.bus h3{margin:0;font-size:1.05rem}
+.m{color:var(--muted);font-size:.86rem;margin:0}
+.t{font-weight:800;font-size:1.15rem}
+.fare{font-weight:800;font-size:1.2rem;text-align:right}
+.layout{display:grid;grid-template-columns:auto 1fr;gap:1.25rem;align-items:start;margin-top:1rem}
+.seats{display:grid;grid-template-columns:repeat(2,38px) 22px repeat(2,38px);gap:6px;padding:1rem;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.seats button{width:38px;height:38px;padding:0;font-size:.72rem;border-radius:6px 6px 10px 10px}
+.seats button.taken{background:var(--taken);color:var(--muted);border-color:var(--taken)}
+.seats button.sel{background:var(--pick);border-color:var(--pick);color:#1A1405;font-weight:600}
+.legend{display:flex;gap:1rem;font-size:.8rem;color:var(--muted);margin:.5rem 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.3rem;vertical-align:-1px;border:1px solid var(--line)}
+.pax{display:grid;grid-template-columns:1fr 70px 100px;gap:.5rem;margin-bottom:.5rem;align-items:end}
+.row{display:flex;justify-content:space-between;margin:.3rem 0}
+.total{font-weight:800;font-size:1.2rem;border-top:1px solid var(--line);padding-top:.5rem;margin-top:.5rem}
+.ticket{border:2px dashed var(--accent);border-radius:12px;padding:1.25rem;background:var(--surface)}
+.pnr{font-size:1.6rem;font-weight:800;color:var(--accent);letter-spacing:.04em}
+.err{color:#C2413B;font-size:.88rem;margin:.4rem 0 0}
+.empty{color:var(--muted);text-align:center;padding:2rem 1rem;border:1px dashed var(--line);border-radius:12px}
+.filters{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:1rem}.filters button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}.filters select{width:auto;margin-left:auto}.rate{display:inline-block;background:var(--accent);color:var(--on);font-size:.75rem;font-weight:600;border-radius:4px;padding:0 .35rem;margin-right:.4rem}.ticket.cancelled{opacity:.65;border-color:var(--muted)}.tag{font-weight:600;color:#C2413B;margin:.4rem 0 0}
+.bus{border-left:4px solid var(--accent)}.when .t{color:var(--accent)}
+.paywrap{display:grid;grid-template-columns:1.4fr 1fr;gap:1rem;align-items:start}.tabs2{display:flex;gap:.4rem;margin-bottom:1rem;flex-wrap:wrap}.tabs2 button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:600}
+#payf{display:flex;flex-direction:column;gap:.7rem}.go.pay{padding:.85rem;font-size:1.05rem}.secure{margin-top:.9rem}
+.overlay{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 88%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;z-index:20;font-weight:600}
+.spin{width:48px;height:48px;border:5px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+@media (max-width:640px){.paywrap{grid-template-columns:1fr}}
+@media (max-width:640px){form.search{grid-template-columns:1fr 1fr}.go{grid-column:1/-1}.bus{grid-template-columns:1fr auto}.bus .when{grid-column:1/-1;order:3}.layout{grid-template-columns:1fr}.seats{justify-content:center}}
+
+/* SafarGo colorful travel polish */
+.logo{background:linear-gradient(90deg,#635BDB,#E64E91,#F39B3D);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{box-shadow:0 8px 28px rgba(38,52,95,.07)}
+.bus:nth-child(3n+1){border-left-color:#16A6A1}.bus:nth-child(3n+2){border-left-color:#E66A9A}.bus:nth-child(3n){border-left-color:#F0A43A}
+.rate{background:linear-gradient(90deg,#F0A43A,#E66A9A)}
+.go{background:linear-gradient(100deg,#635BDB,#8B5CF6);border-color:#635BDB}
+.go:hover{filter:brightness(1.08)}
+.help-launch{position:fixed;right:22px;bottom:22px;z-index:50;border:0;border-radius:999px;padding:14px 20px;color:#fff;background:linear-gradient(110deg,#635BDB,#E64E91);font-weight:800;box-shadow:0 10px 30px rgba(69,54,160,.32)}
+.help-panel{position:fixed;right:22px;bottom:86px;width:min(360px,calc(100vw - 28px));height:470px;max-height:70vh;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 55px rgba(20,28,60,.24);z-index:50;display:none;overflow:hidden;flex-direction:column}
+.help-panel.open{display:flex}
+.help-head{padding:14px 16px;color:#fff;background:linear-gradient(110deg,#5146C8,#D94F91);display:flex;justify-content:space-between;align-items:center}
+.help-head strong{font-size:1rem}.help-head small{display:block;opacity:.85}
+.help-tools{padding:9px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.help-tools select{width:auto;padding:5px}
+.chat-messages{padding:12px;display:flex;flex-direction:column;gap:9px;overflow:auto;flex:1;background:linear-gradient(180deg,rgba(99,91,219,.045),transparent)}
+.chat-bubble{max-width:86%;padding:9px 12px;border-radius:14px;font-size:.9rem;white-space:pre-wrap}
+.chat-bubble.bot{align-self:flex-start;background:#EEF0FF;color:#292653;border-bottom-left-radius:4px}
+.chat-bubble.user{align-self:flex-end;background:linear-gradient(110deg,#635BDB,#8B5CF6);color:#fff;border-bottom-right-radius:4px}
+.chat-compose{display:flex;gap:7px;padding:10px;border-top:1px solid var(--line)}
+.chat-compose input{min-width:0;flex:1}.chat-compose button{background:#635BDB;color:white;border-color:#635BDB}
+@media(max-width:480px){.help-launch{right:14px;bottom:14px}.help-panel{right:14px;bottom:76px}}
+
+
+/* City autocomplete and richer photo backdrop */
+main{max-width:980px}
+.sign{min-height:220px;display:flex;flex-direction:column;justify-content:center;padding:2.1rem 1.6rem 3rem;background-position:center 48%;box-shadow:0 18px 42px rgba(25,31,75,.2)}
+.sign h1{max-width:720px;text-shadow:0 2px 14px rgba(0,0,0,.22)}
+.sign p{font-size:1.02rem;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.search.card{box-shadow:0 16px 40px rgba(34,42,91,.13);border:1px solid rgba(255,255,255,.8)}
+.city-wrap{position:relative;display:flex;flex-direction:column;gap:.25rem}
+.city-wrap input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.62rem .7rem;width:100%;min-width:0}
+.city-suggestions{position:absolute;top:100%;left:0;right:0;z-index:30;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 30px rgba(20,25,60,.18);max-height:230px;overflow:auto;display:none}
+.city-suggestions.show{display:block}
+.city-option{display:block;width:100%;text-align:left;border:0;border-radius:0;padding:10px 12px;background:transparent;color:var(--ink)}
+.city-option:hover,.city-option:focus{background:rgba(99,91,219,.12)}
+.city-option small{display:block;color:var(--muted);font-size:.75rem}
+.city-hint{font-size:.72rem;color:var(--muted);font-weight:400}
+.photo-strip{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:12px;margin:1rem 0}
+.photo-tile{min-height:112px;border-radius:13px;overflow:hidden;position:relative;background-position:center;background-size:cover;box-shadow:0 8px 22px rgba(20,25,60,.13)}
+.photo-tile:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(12,18,43,.68),transparent 75%)}
+.photo-tile span{position:absolute;z-index:1;bottom:10px;left:12px;color:#fff;font-weight:700;text-shadow:0 1px 8px #111}
+@media(max-width:640px){.photo-strip{grid-template-columns:1fr 1fr}.photo-tile:first-child{grid-column:1/-1}.sign{min-height:190px}}
+
+/* Photo background slideshow, glass cards, chips */
+:root{--ov:linear-gradient(180deg,rgba(244,246,255,.5),rgba(244,246,255,.82) 70%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ov:linear-gradient(180deg,rgba(12,18,36,.62),rgba(12,18,36,.9) 70%)}}
+:root[data-theme="dark"]{--ov:linear-gradient(180deg,rgba(12,18,36,.62),rgba(12,18,36,.9) 70%)}
+body{background:var(--bg)}
+.bgfx{position:fixed;inset:0;z-index:-1;overflow:hidden;background:linear-gradient(150deg,#5b4fd8,#e64e91 55%,#f39b3d)}
+.bgfx i{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 2s ease;transform:scale(1.04)}
+.bgfx i.on{opacity:1;animation:kb 16s ease-out forwards}
+@keyframes kb{to{transform:scale(1.14)}}
+.bgfx::after{content:"";position:absolute;inset:0;background:var(--ov)}
+@media (prefers-reduced-motion:reduce){.bgfx i.on{animation:none}}
+.card{background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.sign{background-color:#3b3590;border-radius:18px}
+.sign::before{content:"🚌";position:absolute;right:1.2rem;bottom:.6rem;font-size:2.6rem;opacity:.9;animation:drive 6s ease-in-out infinite alternate}
+@keyframes drive{from{transform:translateX(0)}to{transform:translateX(-26px)}}
+@media (prefers-reduced-motion:reduce){.sign::before{animation:none}}
+.photo-tile{background-color:#4b3fb5;transition:transform .3s}.photo-tile:hover{transform:translateY(-3px) scale(1.015)}
+.chips{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-top:.8rem}
+.chips .m{font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--surface) 85%,transparent);padding:.25rem .6rem;border-radius:999px}
+.chips button{border-radius:999px;font-size:.85rem;padding:.35rem .8rem;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(8px)}
+.chips button:hover{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.city-option:focus-visible{outline-offset:-2px}
+
+/* Date controls + chatbot polish */
+.date-wrap{display:flex;flex-direction:column;gap:.3rem}
+.dq{display:flex;gap:.3rem}.dq button{flex:1;padding:.2rem .3rem;font-size:.75rem;border-radius:999px}
+.dq button[aria-pressed="true"],.datestrip button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.datestrip{display:flex;gap:.45rem;overflow-x:auto;padding:.2rem .1rem .5rem;margin-top:1rem;scrollbar-width:thin}
+.datestrip button{flex:0 0 auto;min-width:70px;display:flex;flex-direction:column;align-items:center;line-height:1.25;padding:.45rem .6rem;border-radius:12px;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(8px)}
+.datestrip span{font-size:.75rem;opacity:.75}
+.chat-bubble.typing{letter-spacing:.25em;animation:blink 1s infinite}@keyframes blink{50%{opacity:.35}}
+.chat-acts{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start}
+.chat-acts button{border-radius:999px;background:var(--accent);color:var(--on);border-color:var(--accent);font-size:.82rem;padding:.3rem .8rem}
+.chat-quick{display:flex;gap:6px;overflow-x:auto;padding:8px 10px 0;scrollbar-width:none}
+.chat-quick button{flex:0 0 auto;border-radius:999px;font-size:.78rem;padding:.3rem .7rem;white-space:nowrap}
+#chatClear{padding:.15rem .5rem}
+
+/* Aligned search row, destinations, login */
+form.search{align-items:start}
+form.search input{height:44px;padding:0 .75rem}
+form.search label,.date-wrap{gap:.25rem}
+.rel{position:relative;display:block}
+.city-hint,.dq{min-height:1.7rem;display:flex;align-items:center}
+.dq button{height:1.7rem;padding:0 .4rem}
+.go-wrap{display:flex;flex-direction:column;gap:.25rem;font-size:.82rem;line-height:1.45}
+.lbl-sp{display:block}
+form.search .go{height:44px;padding:0 1.3rem;white-space:nowrap}
+@media(max-width:640px){.go-wrap,.date-wrap{grid-column:1/-1}.lbl-sp{display:none}}
+.sec{margin:1.5rem 0 .7rem;font-size:1.2rem}
+.dest-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.dest{position:relative;min-height:132px;border:0;border-radius:14px;overflow:hidden;background-size:cover;background-position:center;color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 12px;box-shadow:0 8px 22px rgba(20,25,60,.16);transition:transform .25s}
+.dest::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(10,14,40,.8),transparent 70%)}
+.dest>*{position:relative;z-index:1}.dest .em{position:absolute;top:8px;right:10px;font-size:1.5rem}
+.dest b{font-size:1.05rem}.dest small{opacity:.88}.dest:hover{transform:translateY(-4px) scale(1.02)}
+@media(max-width:640px){.dest-grid{grid-template-columns:1fr 1fr}}
+.navr{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.navr .hi{font-weight:600}.navr button:not(.go){background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(8px)}
+.navr .go{height:auto;padding:.5rem .9rem}
+.authwrap{display:grid;grid-template-columns:1fr 1.1fr;border-radius:18px;overflow:hidden;box-shadow:0 18px 50px rgba(20,25,60,.2);margin-top:.5rem}
+.authpic{background-size:cover;background-position:center;color:#fff;padding:2rem 1.6rem;display:flex;flex-direction:column;justify-content:flex-end;gap:.8rem;min-height:440px}
+.authpic h2{margin:0;font-size:1.8rem;line-height:1.15;text-shadow:0 2px 12px rgba(0,0,0,.3)}.authpic ul{margin:0;padding-left:1.1rem;line-height:1.7}
+.authcard{border-radius:0;border:0;padding:1.6rem 1.5rem}
+.authf{display:flex;flex-direction:column;gap:.75rem}.authf .go{height:46px}
+.pw{position:relative;display:block}.pw input{padding-right:2.8rem}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:transparent;padding:.3rem .5rem}
+.authcard a{color:var(--accent);font-weight:600}
+@media(max-width:700px){.authwrap{grid-template-columns:1fr}.authpic{min-height:170px}}
+
+/* Pages: back bar, bookings, cancel, transactions, landing */
+nav{flex-wrap:wrap;gap:.6rem}
+.navr{gap:.35rem}.navr button[aria-current]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.navr button{font-size:.88rem;padding:.4rem .7rem}
+.backbar{margin-bottom:.7rem}
+.back{border-radius:999px;font-weight:600;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(8px)}
+.badge{display:inline-block;padding:.1rem .6rem;border-radius:999px;font-size:.78rem;font-weight:700}
+.b-ok{background:#DCFCE7;color:#166534}.b-x{background:#FEE2E2;color:#991B1B}.b-wait{background:#FEF3C7;color:#92400E}.b-done{background:#E5E7EB;color:#374151}
+.bk{display:grid;grid-template-columns:1fr auto;gap:.8rem;align-items:center}.bk h3{margin:.15rem 0}.bkr{text-align:right}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:1rem}.two h3{margin-top:0}
+.jr{margin-top:1rem}.jt{display:flex;align-items:center;gap:1rem;justify-content:space-between}
+.jm{flex:1;text-align:center;color:var(--muted);font-size:.85rem}.jm i{display:block;height:2px;background:repeating-linear-gradient(90deg,var(--accent) 0 8px,transparent 8px 14px);margin-top:.3rem}
+.actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.danger{border-color:#C2413B;color:#C2413B;background:transparent;font-weight:600}.danger.solid{background:#C2413B;color:#fff;height:46px}
+.tier{padding:.45rem .6rem;border-radius:8px}.tier.on{background:color-mix(in srgb,var(--pick) 30%,transparent);font-weight:600}
+.chk{flex-direction:row;align-items:center;gap:.5rem;font-size:.9rem;color:var(--ink)}.chk input{width:auto;height:auto}
+.cx{margin-bottom:0}.cx.focus{outline:2px solid var(--accent)}.cxh{display:flex;justify-content:space-between;gap:1rem;margin-bottom:.8rem}.cxh h3{margin:.1rem 0}
+.tl{list-style:none;margin:0 0 .8rem;padding:0}
+.tl li{position:relative;padding:0 0 1rem 2rem}.tl li::before{content:"";position:absolute;left:.55rem;top:1.25rem;bottom:-.1rem;width:2px;background:var(--line)}.tl li:last-child::before{display:none}
+.tl .dot{position:absolute;left:0;top:.05rem;width:1.2rem;height:1.2rem;border-radius:50%;background:var(--line);display:grid;place-items:center;font-size:.72rem;color:#fff}
+.tl li.done .dot{background:#16A34A}.tl li.now .dot{background:var(--pick);color:#1A1405}.tl li.skip .dot{background:var(--muted)}.tl p{margin:0}
+.sumcards{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-top:1rem}
+.tx{display:grid;grid-template-columns:auto 1fr auto;gap:.8rem;align-items:center}
+.txi{width:42px;height:42px;border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,transparent);display:grid;place-items:center;font-size:1.2rem}
+.txm p{margin:.1rem 0}.txr{text-align:right;display:flex;flex-direction:column;gap:.25rem;align-items:flex-end}.txr .fare{font-size:1.1rem}
+.fare.ref{color:#16A34A}
+.offers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.offer{background:linear-gradient(120deg,var(--c1),var(--c2));color:#fff;border-radius:14px;padding:1rem 1.2rem;box-shadow:0 8px 22px rgba(20,25,60,.15)}
+.offer b{font-size:1.4rem;letter-spacing:.05em}.offer p{margin:.2rem 0 .7rem}.offer button{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.5)}
+.steps3,.feat{display:grid;gap:12px}.steps3{grid-template-columns:repeat(3,1fr)}.feat{grid-template-columns:repeat(4,1fr)}
+.steps3 h3{margin:.4rem 0 .2rem}.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on);font-weight:800}
+.feat p{margin:.3rem 0 0}
+.foot{margin-top:2rem;padding:1rem;text-align:center;border-radius:14px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(8px)}
+.foot button{border:0;background:transparent;color:var(--accent);font-weight:600;padding:.2rem .5rem}
+@media(max-width:700px){.two,.sumcards,.offers,.steps3{grid-template-columns:1fr}.feat{grid-template-columns:1fr 1fr}.tx{grid-template-columns:auto 1fr}.txr{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center}.bk{grid-template-columns:1fr}.bkr{text-align:left}}
+@media print{.bgfx,nav,.backbar,.help-launch,.help-panel,.no-print,.foot{display:none!important}body{background:#fff}.card,.sign{backdrop-filter:none;box-shadow:none}}
+
+/* Professional account page */
+.authwrap{border-radius:20px;box-shadow:0 24px 60px rgba(20,25,60,.22);grid-template-columns:.9fr 1.1fr}
+.authpic{justify-content:space-between;padding:2rem;min-height:560px}
+.brand{font-weight:800;font-size:1.35rem;letter-spacing:-.01em}
+.authpic h2{font-size:2rem;margin:0 0 .5rem}.lead{margin:0 0 1.4rem;opacity:.92;line-height:1.5}
+.perks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.9rem}
+.perks li{display:flex;gap:.75rem;align-items:flex-start}.perks b{display:block}.perks small{opacity:.85;font-size:.82rem}
+.tick{flex:0 0 22px;height:22px;border-radius:50%;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.6);display:grid;place-items:center;font-size:.72rem}
+.authcard{padding:2rem 2rem 1.5rem;display:flex;flex-direction:column;gap:.9rem}
+.authcard .tabs2{margin:0}.atitle{margin:.2rem 0 0;font-size:1.45rem}
+.authf{gap:.9rem}.authf>label,.authf label{font-size:.85rem;font-weight:600;color:var(--ink)}
+.authf input:not([type=checkbox]){height:46px;padding:0 .8rem;font-weight:400}
+.authf .go{height:48px;font-size:1rem}
+.alert{padding:.65rem .8rem;border-radius:10px;font-size:.88rem;border:1px solid}
+.alert.err{background:#FEF2F2;color:#991B1B;border-color:#FCA5A5}.alert.info{background:#EFF6FF;color:#1E40AF;border-color:#BFDBFE}
+.ig{display:flex}.ig .pre{display:grid;place-items:center;padding:0 .75rem;border:1px solid var(--line);border-right:0;border-radius:8px 0 0 8px;background:var(--bg);color:var(--muted);font-weight:600}
+.ig input{border-radius:0 8px 8px 0!important}
+.eye{font-size:.78rem;font-weight:600;color:var(--accent);padding:.3rem .6rem}
+.between{display:flex;justify-content:space-between;align-items:center;gap:.5rem}.between .chk{font-weight:400}
+.swap{text-align:center;margin:.1rem 0 0;font-size:.9rem;color:var(--muted)}
+.meter{height:6px;border-radius:99px;background:var(--line);overflow:hidden}.meter i{display:block;height:100%;width:0;border-radius:99px;background:#C2413B;transition:width .25s,background .25s}
+.meter.s1 i{width:20%}.meter.s2 i{width:45%;background:#F0A43A}.meter.s3 i{width:75%;background:#84CC16}.meter.s4 i{width:100%;background:#16A34A}
+.acct{align-items:flex-start}.acct h2{margin:.2rem 0 0}.acct .sumcards{width:100%;margin-top:.6rem}
+.avatar{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#635BDB,#E64E91);color:#fff;display:grid;place-items:center;font-size:1.4rem;font-weight:800}
+@media(max-width:700px){.authpic{min-height:260px;padding:1.4rem}.authcard{padding:1.4rem 1.1rem}}
+
+</style>
+</head>
+<body>
+<div class="bgfx" aria-hidden="true"><i></i><i></i></div>
+<main>
+<nav><button class="logo" data-go="home">SafarGo</button><div class="navr" id="navr"></div></nav>
+<div id="app"></div>
+</main>
+
+<button class="help-launch" id="helpLaunch" type="button" aria-label="Open SafarGo help chat">✦ Help</button>
+<section class="help-panel" id="helpPanel" aria-label="SafarGo help chatbot">
+  <div class="help-head"><div><strong>SafarGo Assistant</strong><small>Hindi &amp; English support</small></div><button id="helpClose" type="button" aria-label="Close chat">✕</button></div>
+  <div class="help-tools"><span id="helpWelcome" class="m">Ask me about booking, seats or payment.</span>
+    <button type="button" id="chatClear" title="Clear chat" aria-label="Clear chat">↺</button><select id="botLang" aria-label="Chat language"><option value="en">English</option><option value="mix">Hinglish</option><option value="hi">हिन्दी</option></select>
+  </div>
+  <div class="chat-messages" id="chatMessages" aria-live="polite">
+    <div class="chat-bubble bot">Hello! I'm the SafarGo assistant. Ask me about routes, bookings, seats, payments or cancellations.</div>
+  </div>
+  <div class="chat-quick" id="chatQuick"></div>
+  <form class="chat-compose" id="chatForm"><input id="chatInput" autocomplete="off" placeholder="Type your message..." aria-label="Your message" required><button type="submit">Send</button></form>
+</section>
+
+<script>
+const CITY_DATA=`Delhi|Delhi;Chandigarh|Chandigarh;Jaipur|Rajasthan;Mumbai|Maharashtra;Panipat|Haryana;Lucknow|Uttar Pradesh;Agra|Uttar Pradesh;Amritsar|Punjab;Dehradun|Uttarakhand;Hisar|Haryana;Patna|Bihar;Varanasi|Uttar Pradesh;Pune|Maharashtra;Bengaluru|Karnataka;Chennai|Tamil Nadu;Hyderabad|Telangana;Kolkata|West Bengal;Ahmedabad|Gujarat;Manali|Himachal Pradesh;Shimla|Himachal Pradesh;Karnal|Haryana;Kurukshetra|Haryana;Ambala|Haryana;Sonipat|Haryana;Rohtak|Haryana;Gurugram|Haryana;Faridabad|Haryana;Jind|Haryana;Kaithal|Haryana;Bhiwani|Haryana;Sirsa|Haryana;Fatehabad|Haryana;Yamunanagar|Haryana;Rewari|Haryana;Panchkula|Haryana;Noida|Uttar Pradesh;Ghaziabad|Uttar Pradesh;Meerut|Uttar Pradesh;Muzaffarnagar|Uttar Pradesh;Saharanpur|Uttar Pradesh;Mathura|Uttar Pradesh;Aligarh|Uttar Pradesh;Bareilly|Uttar Pradesh;Moradabad|Uttar Pradesh;Kanpur|Uttar Pradesh;Prayagraj|Uttar Pradesh;Gorakhpur|Uttar Pradesh;Ayodhya|Uttar Pradesh;Jhansi|Uttar Pradesh;Haridwar|Uttarakhand;Rishikesh|Uttarakhand;Nainital|Uttarakhand;Haldwani|Uttarakhand;Roorkee|Uttarakhand;Ludhiana|Punjab;Jalandhar|Punjab;Patiala|Punjab;Bathinda|Punjab;Pathankot|Punjab;Mohali|Punjab;Jammu|Jammu & Kashmir;Srinagar|Jammu & Kashmir;Katra|Jammu & Kashmir;Leh|Ladakh;Dharamshala|Himachal Pradesh;Kullu|Himachal Pradesh;Solan|Himachal Pradesh;Jodhpur|Rajasthan;Udaipur|Rajasthan;Jaisalmer|Rajasthan;Bikaner|Rajasthan;Ajmer|Rajasthan;Pushkar|Rajasthan;Kota|Rajasthan;Alwar|Rajasthan;Sikar|Rajasthan;Sri Ganganagar|Rajasthan;Bhopal|Madhya Pradesh;Indore|Madhya Pradesh;Gwalior|Madhya Pradesh;Jabalpur|Madhya Pradesh;Ujjain|Madhya Pradesh;Raipur|Chhattisgarh;Bilaspur|Chhattisgarh;Surat|Gujarat;Vadodara|Gujarat;Rajkot|Gujarat;Gandhinagar|Gujarat;Bhuj|Gujarat;Nagpur|Maharashtra;Nashik|Maharashtra;Aurangabad|Maharashtra;Kolhapur|Maharashtra;Shirdi|Maharashtra;Panaji|Goa;Margao|Goa;Mysuru|Karnataka;Mangaluru|Karnataka;Hubballi|Karnataka;Belagavi|Karnataka;Coimbatore|Tamil Nadu;Madurai|Tamil Nadu;Tiruchirappalli|Tamil Nadu;Salem|Tamil Nadu;Ooty|Tamil Nadu;Kochi|Kerala;Thiruvananthapuram|Kerala;Kozhikode|Kerala;Thrissur|Kerala;Munnar|Kerala;Visakhapatnam|Andhra Pradesh;Vijayawada|Andhra Pradesh;Tirupati|Andhra Pradesh;Warangal|Telangana;Bhubaneswar|Odisha;Puri|Odisha;Cuttack|Odisha;Ranchi|Jharkhand;Jamshedpur|Jharkhand;Dhanbad|Jharkhand;Gaya|Bihar;Muzaffarpur|Bihar;Bhagalpur|Bihar;Siliguri|West Bengal;Darjeeling|West Bengal;Durgapur|West Bengal;Guwahati|Assam;Shillong|Meghalaya;Gangtok|Sikkim;Imphal|Manipur;Agartala|Tripura;Aizawl|Mizoram;Kohima|Nagaland`.split(';').map(x=>{const [n,r]=x.split('|');return {n,s:r}});
+const CITIES=CITY_DATA.map(c=>c.n);
+const BG=['photo-1524492412937-b28074a5d7da','photo-1506905925346-21bda4d32df4','photo-1469854523086-cc02fe5d8800','photo-1470770841072-f978cf4d019e','photo-1464822759023-fed622ff2c3b','photo-1500534623283-312aade485b7'].map(i=>'https://images.unsplash.com/'+i+'?auto=format&fit=crop&w=1920&q=80');
+const ROUTES=[['Delhi','Jaipur'],['Panipat','Delhi'],['Delhi','Chandigarh'],['Delhi','Manali'],['Mumbai','Pune'],['Bengaluru','Chennai']];
+const U=i=>`url('https://images.unsplash.com/${i}?auto=format&fit=crop&w=900&q=80')`;
+const SAFE=['photo-1524492412937-b28074a5d7da','photo-1518005020951-eccb494ad742','photo-1500534623283-312aade485b7','photo-1470770841072-f978cf4d019e'];
+const picBg=(id,k=0)=>[id,SAFE[k%SAFE.length]].map(U).join(',')+',linear-gradient(135deg,#635BDB,#E64E91)';
+const DEST={Jaipur:['photo-1477587458883-47145ed94245','🏰','Pink City'],Agra:['photo-1564507592333-c60657eea523','🕌','Taj Mahal'],Manali:['photo-1626621341517-bbf3d9990a23','🏔️','Snow & hills'],Panaji:['photo-1512343879784-a960bf40e7f2','🏖️','Goa beaches'],Amritsar:['photo-1514222134-b57cbb8ce073','🛕','Golden Temple'],Varanasi:['photo-1561361513-2d000a50f0dc','🪔','Ghats & aarti'],Rishikesh:['photo-1600100397608-f010f423b971','🧘','Yoga & rafting'],Udaipur:['photo-1615836245337-f5b9b0638b4a','🌅','City of Lakes']};
+const OPS=['Haryana Travels','Shree Balaji Express','Royal Safar','GreenLine Coaches','Himalayan Roadways','Rajdhani Tours'];
+const TYPES=[['AC Sleeper',1.45],['AC Seater',1.15],['Non-AC Seater',.85]];
+const KEY='safargo-v1';
+let st={view:'home',q:null,bus:null,sel:[],ticket:null,err:'',ft:'all',sort:'dep'},pendingC=null;
+let db={booked:{},tickets:[]};
+try{const r=localStorage.getItem(KEY);if(r)db=JSON.parse(r)||db;}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}};
+const UKEY='safargo-users',SKEY='safargo-session';
+let users={},sess=null;
+try{users=JSON.parse(localStorage.getItem(UKEY))||{};sess=localStorage.getItem(SKEY)||sessionStorage.getItem(SKEY);}catch(e){}
+st.auth={tab:'login',err:'',msg:'',v:{}};st.next=null;
+let lastView='home',popping=false,hdepth=0;
+const me=()=>sess&&users[sess]?{email:sess,...users[sess]}:null;
+const myT=()=>{const m=me();return db.tickets.filter(t=>!t.user||(m&&t.user===m.email));};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+const rng=seed=>()=>((seed=Math.imul(seed^seed>>>15,seed|1)+0x6D2B79F5>>>0)%10000)/10000;
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+function dateStrip(q){const ds=Array.from({length:7},(_,i)=>addDays(i));if(!ds.includes(q.date))ds.push(q.date);ds.sort();
+  return `<div class="datestrip" role="group" aria-label="Travel date">${ds.map(d=>{const dt=new Date(d+'T00:00:00'),i=ds.indexOf(d),lab=d===today()?'Today':d===addDays(1)?'Tomorrow':dt.toLocaleDateString('en-IN',{weekday:'short'});
+    return `<button type="button" data-date="${d}" aria-pressed="${q.date===d}"><b>${lab}</b><span>${dt.toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</span></button>`}).join('')}</div>`}
+const hm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const nice=d=>new Date(d+'T00:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+
+function buses(q){
+  const r=rng(hash(q.from+q.to)), base=180+Math.floor(r()*700), dur=180+Math.floor(r()*540), n=4+Math.floor(r()*3);
+  return Array.from({length:n},(_,i)=>{const t=TYPES[Math.floor(r()*3)],dep=300+Math.floor(r()*1080);
+    return {id:hash(q.from+q.to+i).toString(36),op:OPS[Math.floor(r()*OPS.length)],type:t[0],dep,dur:dur+Math.floor(r()*60),fare:Math.round(base*t[1]/10)*10,rating:(3.4+r()*1.4).toFixed(1)};
+  }).sort((a,b)=>a.dep-b.dep);
+}
+const busKey=(b=st.bus)=>b.id+'|'+st.q.date;
+function taken(b){const k=busKey(b),r=rng(hash(k)),s=new Set(db.booked[k]||[]);for(let i=1;i<=40;i++)if(r()<.3)s.add(i);return s}
+const seatName=i=>Math.ceil(i/4)+'ABCD'[(i-1)%4];
+
+const dts=t=>new Date(t.date+'T'+t.dep);
+const fmtDT=ts=>ts?new Date(ts).toLocaleString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'—';
+const tStat=t=>t.status==='Cancelled'?'Cancelled':dts(t)<new Date()?'Completed':'Upcoming';
+const BADGE={Upcoming:['b-ok','Confirmed'],Completed:['b-done','Completed'],Cancelled:['b-x','Cancelled']};
+const badge=t=>{const [c,l]=BADGE[tStat(t)];return `<span class="badge ${c}">${l}</span>`};
+const tDur=t=>t.dur||((buses({from:t.from,to:t.to}).find(b=>b.op===t.op&&hm(b.dep)===t.dep)||{}).dur||0);
+const rStat=t=>!t.refund?'none':(!t.cancelledAt||Date.now()-t.cancelledAt>60000)?'credited':'processing';
+function doCancel(t,why){t.refund=refund(t);t.status='Cancelled';t.cancelledAt=Date.now();t.reason=why||'';t.rtxn=t.refund>0?'RFD'+Math.random().toString(36).slice(2,10).toUpperCase():'';
+  db.booked[t.key]=(db.booked[t.key]||[]).filter(n=>!t.nums.includes(n));save();}
+const backBar=()=>`<div class="backbar"><button type="button" class="back" data-back>← Back</button></div>`;
+
+function landing(){return `
+<section><h2 class="sec">Offers for you</h2><div class="offers">
+ <div class="offer" style="--c1:#635BDB;--c2:#8B5CF6"><b>SAFAR10</b><p>10% off on your booking, up to ₹200</p><button type="button" data-copy="SAFAR10">Copy code</button></div>
+ <div class="offer" style="--c1:#E64E91;--c2:#F39B3D"><b>FIRST50</b><p>₹50 off on your first booking</p><button type="button" data-copy="FIRST50">Copy code</button></div></div></section>
+<section><h2 class="sec">How it works</h2><div class="steps3">
+ <div class="card"><span class="num">1</span><h3>Search</h3><p class="m">Choose your route and travel date. Today and Tomorrow are one tap away.</p></div>
+ <div class="card"><span class="num">2</span><h3>Pick seats</h3><p class="m">Select seats on the live seat map and choose your boarding point.</p></div>
+ <div class="card"><span class="num">3</span><h3>Pay &amp; travel</h3><p class="m">Pay by UPI, card or net banking and receive your ticket with a PNR instantly.</p></div></div></section>
+<section><h2 class="sec">Why SafarGo</h2><div class="feat">
+ <div class="card"><b>🗺️ ${CITIES.length}+ cities</b><p class="m">Search across India, or type any town yourself.</p></div>
+ <div class="card"><b>🚌 ${OPS.length} operators</b><p class="m">AC Sleeper, AC Seater and Non-AC coaches.</p></div>
+ <div class="card"><b>↩️ Easy cancellation</b><p class="m">Track every refund step on the status page.</p></div>
+ <div class="card"><b>💬 Hindi &amp; English help</b><p class="m">Ask the assistant about routes, bookings and refunds.</p></div></div></section>
+<footer class="foot"><b>SafarGo</b> · <button type="button" data-go="mine">Bookings</button> <button type="button" data-go="txns">Transactions</button> <button type="button" data-go="cancels">Cancellations</button>
+ <p class="m">Demonstration site: payments are simulated and account data is stored only on this device.</p></footer>`;}
+
+function bookingsHTML(){
+  const L=myT().slice().reverse(),f=st.bt||'all',cnt=k=>L.filter(t=>k==='all'||tStat(t)===k).length,sh=L.filter(t=>f==='all'||tStat(t)===f);
+  return `<div class="sign"><h1>My bookings</h1><p>${L.length} booking${L.length===1?'':'s'} in your account</p></div>
+  <div class="tabs2">${['all','Upcoming','Completed','Cancelled'].map(k=>`<button type="button" data-bt="${k}" aria-pressed="${f===k}">${k==='all'?'All':k} (${cnt(k)})</button>`).join('')}</div>
+  <div class="list">${sh.length?sh.map(t=>`<div class="card bk"><div><p class="m">PNR <b>${esc(t.pnr)}</b> ${badge(t)}</p><h3>${esc(t.from)} → ${esc(t.to)}</h3><p class="m">${nice(t.date)}, ${esc(t.dep)} · ${esc(t.op)} · ${esc(t.type)}</p><p class="m">Seats: ${t.pax.map(x=>esc(x.seat)).join(', ')}</p></div>
+    <div class="bkr"><div class="fare">₹${t.status==='Cancelled'?t.refund:t.total}</div><p class="m">${t.status==='Cancelled'?'refund':'paid'}</p><button class="go" data-view="${esc(t.pnr)}">View details</button></div></div>`).join('')
+    :`<p class="empty">${L.length?'No bookings match this filter.':'You have no bookings yet. Search for a route to book your first trip.'}</p>`}</div>`;}
+
+function bookingHTML(){
+  const t=myT().find(x=>x.pnr===st.pnr),n=t.pax.length,d=tDur(t),m0=+t.dep.slice(0,2)*60+ +t.dep.slice(3),
+    h=(dts(t)-Date.now())/36e5,canC=t.status!=='Cancelled'&&h>0,disc=Math.max(0,t.fare+n*15-t.total);
+  return `<div class="sign"><h1>${esc(t.from)} → ${esc(t.to)}</h1><p>PNR ${esc(t.pnr)} · ${badge(t)}</p></div>
+  <div class="card jr"><div class="jt"><div><span class="t">${esc(t.dep)}</span><p class="m">${esc(t.from)}</p></div><div class="jm">${d?Math.floor(d/60)+'h '+d%60+'m':''}<i></i></div>
+    <div style="text-align:right"><span class="t">${d?hm(m0+d):'—'}</span><p class="m">${esc(t.to)}${d&&m0+d>=1440?' (+1 day)':''}</p></div></div>
+    <p class="m">${nice(t.date)} · ${esc(t.op)} · ${esc(t.type)}</p>
+    ${t.bp?`<div class="row"><span>Boarding</span><span>${esc(t.bp)}</span></div><div class="row"><span>Dropping</span><span>${esc(t.dp)}</span></div>`:''}</div>
+  <div class="two"><div class="card"><h3>Passengers</h3>${t.pax.map(x=>`<div class="row"><span>${esc(x.name)} (${esc(x.age)}, ${esc(x.g)})</span><span><b>Seat ${esc(x.seat)}</b></span></div>`).join('')}</div>
+  <div class="card"><h3>Fare &amp; payment</h3>
+    <div class="row"><span>${n} × fare</span><span>₹${t.fare}</span></div><div class="row"><span>Booking fee</span><span>₹${n*15}</span></div><div class="row"><span>Discount</span><span>−₹${disc}</span></div>
+    <div class="row total"><span>Total paid</span><span>₹${t.total}</span></div>
+    <p class="m">Paid via ${esc(t.paidVia||'—')} · Txn ${esc(t.txn||'—')}<br>${fmtDT(t.paidAt)}</p>
+    ${t.status==='Cancelled'?`<div class="row total"><span>Refund</span><span>₹${t.refund}</span></div>`:''}</div></div>
+  <p class="actions no-print">${canC?`<button class="danger" data-cancel="${esc(t.pnr)}">Cancel ticket</button> `:''}<button data-print>🖨 Print ticket</button> <button data-go="txns">Transactions</button>
+    ${t.status==='Cancelled'?'<button class="go" data-go="cancels">Cancellation status</button>':''}</p>`;}
+
+function cancelHTML(){
+  const t=myT().find(x=>x.pnr===st.pnr),h=(dts(t)-Date.now())/36e5,rf=refund(t),tier=h>24?0:h>6?1:2;
+  const head=`<div class="sign"><h1>Cancel ticket</h1><p>${esc(t.from)} → ${esc(t.to)} · PNR ${esc(t.pnr)}</p></div>`;
+  if(t.status==='Cancelled')return head+`<p class="empty">This ticket has already been cancelled.<br><button class="go" data-go="cancels" style="margin-top:.6rem">View cancellation status</button></p>`;
+  if(h<=0)return head+`<p class="empty">This bus has already departed, so the ticket can no longer be cancelled.</p>`;
+  const T=[['More than 24 hours before departure','90%',Math.round(t.fare*.9)],['6 to 24 hours before departure','50%',Math.round(t.fare*.5)],['Less than 6 hours before departure','No refund',0]];
+  return head+`<div class="two"><div class="card"><h3>Refund policy</h3>${T.map(([l,pc,am],i)=>`<div class="row tier ${i===tier?'on':''}"><span>${l}</span><span><b>${pc}</b> · ₹${am}</span></div>`).join('')}
+    <p class="m">Refunds are calculated on the bus fare of ₹${t.fare}. The booking fee is non-refundable.</p></div>
+  <form class="card authf" id="cf"><h3 style="margin:0">Confirm cancellation</h3><div class="row total"><span>Refund amount</span><span>₹${rf}</span></div>
+    <p class="m">Departure in ${h<24?Math.floor(h)+' hours':Math.floor(h/24)+' days'}.</p>
+    <label>Reason for cancellation<select name="why"><option>Change of plans</option><option>Booked by mistake</option><option>Found a better fare</option><option>Other</option></select></label>
+    <label class="chk"><input type="checkbox" required> I have read and understood the refund policy</label>
+    <button class="danger solid">Yes, cancel ticket</button><button type="button" data-view="${esc(t.pnr)}">Keep my ticket</button></form></div>`;}
+
+function cancelsHTML(){
+  const L=myT().filter(t=>t.status==='Cancelled').sort((a,b)=>(b.cancelledAt||0)-(a.cancelledAt||0));
+  return `<div class="sign"><h1>Cancellation status</h1><p>${L.length} cancelled booking${L.length===1?'':'s'}</p></div>`+(L.length?`<div class="list">${L.map(t=>{
+    const rs=rStat(t),steps=[['done','Cancellation requested',fmtDT(t.cancelledAt)],['done','Ticket cancelled, seats released',fmtDT(t.cancelledAt)]];
+    if(rs==='none')steps.push(['skip','No refund applicable','Cancelled less than 6 hours before departure']);
+    else{steps.push(['done','Refund initiated: ₹'+t.refund,t.rtxn?'Refund ID '+t.rtxn:'']);
+      steps.push(rs==='credited'?['done','Refund credited to '+(t.paidVia||'original payment method'),'Refund completed via demo gateway']:['now','Refund processing…','Takes about a minute in this demo']);}
+    return `<div class="card cx ${st.focus===t.pnr?'focus':''}"><div class="cxh"><div><p class="m">PNR <b>${esc(t.pnr)}</b></p><h3>${esc(t.from)} → ${esc(t.to)}</h3><p class="m">${nice(t.date)}, ${esc(t.dep)} · ${esc(t.op)}</p></div>
+      <div style="text-align:right"><span class="badge ${rs==='credited'?'b-ok':rs==='processing'?'b-wait':'b-x'}">${rs==='credited'?'Refund credited':rs==='processing'?'Refund processing':'No refund'}</span><div class="fare">₹${t.refund}</div></div></div>
+      <ul class="tl">${steps.map(([c,a,b])=>`<li class="${c}"><span class="dot">${c==='done'?'✓':c==='now'?'…':'–'}</span><b>${esc(a)}</b><p class="m">${esc(b)}</p></li>`).join('')}</ul>
+      ${t.reason?`<p class="m">Reason: ${esc(t.reason)}</p>`:''}<button data-view="${esc(t.pnr)}">View booking</button> <button data-go="txns">Transactions</button></div>`;}).join('')}</div>`
+    :'<p class="empty">You have no cancelled bookings.</p>');}
+
+function txnsHTML(){
+  const A=[];myT().forEach(t=>{if(t.txn)A.push({k:'pay',t,ts:t.paidAt||0,amt:t.total,id:t.txn});if(t.status==='Cancelled')A.push({k:'ref',t,ts:t.cancelledAt||0,amt:t.refund,id:t.rtxn||'—'});});
+  A.sort((a,b)=>b.ts-a.ts);
+  const f=st.tf||'all',S=A.filter(r=>f==='all'||r.k===f),sum=k=>A.filter(r=>r.k===k).reduce((x,r)=>x+r.amt,0),paid=sum('pay'),ref=sum('ref');
+  return `<div class="sign"><h1>Transactions</h1><p>All your payments and refunds in one place</p></div>
+  <div class="sumcards"><div class="card"><p class="m">Total paid</p><div class="fare" style="text-align:left">₹${paid}</div></div><div class="card"><p class="m">Total refunds</p><div class="fare ref" style="text-align:left">₹${ref}</div></div><div class="card"><p class="m">Net spent</p><div class="fare" style="text-align:left">₹${paid-ref}</div></div></div>
+  <div class="tabs2" style="margin-top:1rem">${[['all','All'],['pay','Payments'],['ref','Refunds']].map(([k,l])=>`<button type="button" data-tf="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>
+  <div class="list">${S.length?S.map(r=>{const t=r.t,rs=rStat(t),chip=r.k==='pay'?'<span class="badge b-ok">Success</span>':rs==='credited'?'<span class="badge b-ok">Credited</span>':rs==='processing'?'<span class="badge b-wait">Processing</span>':'<span class="badge b-x">No refund</span>';
+    return `<div class="card tx"><div class="txi">${r.k==='pay'?'💳':'↩️'}</div><div class="txm"><b>${r.k==='pay'?'Ticket payment':'Cancellation refund'}</b><p class="m">${esc(t.from)} → ${esc(t.to)} · PNR ${esc(t.pnr)}</p>
+      <p class="m">Txn ${esc(r.id)} · ${r.k==='pay'?esc(t.paidVia||''):'to '+esc(t.paidVia||'original method')} · ${fmtDT(r.ts)}</p></div>
+      <div class="txr"><div class="fare ${r.k}">${r.k==='pay'?'−':'+'}₹${r.amt}</div>${chip}<button data-view="${esc(t.pnr)}">Booking</button></div></div>`;}).join(''):'<p class="empty">No transactions yet.</p>'}</div>`;}
+
+function renderNav(){const m=me(),n=document.getElementById('navr'),act=({results:'home',seats:'home',pay:'home',ticket:'mine',booking:'mine',cancel:'mine',login:''})[st.view]??st.view;
+  n.innerHTML=[['home','Home'],['mine','Bookings'],['txns','Transactions'],['cancels','Cancellations']].map(([k,l])=>`<button data-go="${k}" ${act===k?'aria-current="page"':''}>${l}</button>`).join('')
+    +(m?`<span class="hi">Hi, ${esc(m.name.split(' ')[0])}</span><button data-logout>Logout</button>`:`<button class="go" data-go="login">Sign in</button>`);}
+function render(){
+  const a=document.getElementById('app');
+  if(st.q&&st.q.date<today())st.q.date=today();
+  if(['mine','txns','cancels','booking','cancel'].includes(st.view)&&!me()){st.next={view:['booking','cancel'].includes(st.view)?'mine':st.view};st.auth.tab='login';st.auth.msg='Please sign in to view this page.';st.view='login';}
+  if(st.view==='pay'&&!st.pay)st.view=st.bus&&st.q?'seats':'home';
+  if(st.view==='seats'&&(!st.bus||!st.q))st.view=st.q?'results':'home';
+  if(st.view==='ticket'&&!st.ticket)st.view='home';
+  if((st.view==='booking'||st.view==='cancel')&&!myT().find(t=>t.pnr===st.pnr))st.view='mine';
+  if(st.view!==lastView){if(!popping){try{history.pushState({v:st.view,q:st.q,b:st.bus&&st.bus.id,p:st.pnr},'');hdepth++;}catch(e){}}lastView=st.view;}
+  renderNav();
+  if(st.view==='home'||st.view==='results'){
+    const q=st.q||{from:'Delhi',to:'Chandigarh',date:today()};
+    let h=`<div class="sign"${st.view==='results'&&DEST[q.to]?` style="background-image:linear-gradient(100deg,rgba(18,24,55,.82),rgba(70,55,160,.38)),${picBg(DEST[q.to][0],0)}"`:''}><h1>${st.view==='results'?esc(q.from)+' to '+esc(q.to):'Book bus tickets across India'}</h1><p>${st.view==='results'?nice(q.date):'Search any city, compare buses and reserve your seat in minutes'}</p></div>
+    <div class="photo-strip" aria-label="Travel destinations">
+      <div class="photo-tile" style="background-image:url('https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=900&q=85')"><span>Discover India</span></div>
+      <div class="photo-tile" style="background-image:url('https://images.unsplash.com/photo-1518005020951-eccb494ad742?auto=format&fit=crop&w=700&q=85')"><span>City escapes</span></div>
+      <div class="photo-tile" style="background-image:url('https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=700&q=85')"><span>Road journeys</span></div>
+    </div>
+    <form class="search card" id="sf">
+      <label class="city-wrap">From <span class="rel"><input name="from" id="fromCity" value="${esc(q.from)}" placeholder="Search any Indian city" autocomplete="off" required><div class="city-suggestions" id="fromSuggestions"></div></span><span class="city-hint">Type a city, town or district</span></label>
+      <label class="city-wrap">To <span class="rel"><input name="to" id="toCity" value="${esc(q.to)}" placeholder="Search destination" autocomplete="off" required><div class="city-suggestions" id="toSuggestions"></div></span><span class="city-hint">All India city search</span></label>
+      <div class="date-wrap"><label>Date<input type="date" name="date" min="${today()}" value="${q.date}" required></label><div class="dq">${[['Today',0],['Tomorrow',1]].map(([l,n])=>`<button type="button" data-qd="${addDays(n)}" aria-pressed="${q.date===addDays(n)}">${l}</button>`).join('')}</div></div><div class="go-wrap"><span class="lbl-sp">&nbsp;</span><button class="go">Search buses</button></div>
+    </form>${st.err?`<p class="err">${st.err}</p>`:''}${st.view==='home'?`<h2 class="sec">Popular destinations</h2><div class="dest-grid">${Object.entries(DEST).map(([c,[id,em,tag]],i)=>`<button type="button" class="dest" data-dest="${c}" style="background-image:${picBg(id,i)}"><span class="em">${em}</span><b>${c==='Panaji'?'Goa':c}</b><small>${tag}</small></button>`).join('')}</div><div class="chips"><span class="m">Popular routes:</span>${ROUTES.map(r=>`<button type="button" data-route="${r[0]}|${r[1]}">${r[0]} → ${r[1]}</button>`).join('')}</div>`:''}`;
+    if(st.view==='results'){let L=buses(q).map(b=>({...b,left:40-taken(b).size}));
+    if(q.date===today()){const n=new Date(),m=n.getHours()*60+n.getMinutes()+30;L=L.filter(b=>b.dep>m);}
+    if(st.ft!=='all')L=L.filter(b=>st.ft==='ac'?b.type.startsWith('AC'):st.ft==='non'?!b.type.startsWith('AC'):b.type.includes('Sleeper'));
+    L.sort((x,y)=>st.sort==='fare'?x.fare-y.fare:st.sort==='dur'?x.dur-y.dur:st.sort==='rate'?y.rating-x.rating:x.dep-y.dep);
+    h+=dateStrip(q)+`<div class="filters">${[['all','All'],['ac','AC'],['non','Non-AC'],['sl','Sleeper']].map(([k,l])=>`<button data-ft="${k}" aria-pressed="${st.ft===k}">${l}</button>`).join('')}<select id="sort" aria-label="Sort buses">${[['dep','Earliest departure'],['fare','Lowest fare'],['dur','Fastest'],['rate','Top rated']].map(([k,l])=>`<option value="${k}" ${st.sort===k?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="list">${L.length?L.map(b=>`<div class="card bus"><div><h3>${b.op}</h3><p class="m"><span class="rate">★ ${b.rating}</span>${b.type}</p></div>
+      <div class="when"><span class="t">${hm(b.dep)}</span> → <span class="t">${hm(b.dep+b.dur)}</span><p class="m">${Math.floor(b.dur/60)}h ${b.dur%60}m</p></div>
+      <div><div class="fare">₹${b.fare}</div><p class="m" style="text-align:right">${b.left} seats left</p><button class="go" data-bus="${b.id}" ${b.left?'':'disabled'}>${b.left?'Select seats':'Sold out'}</button></div></div>`).join(''):'<p class="empty">No buses match the selected filters.</p>'}</div>`;}
+    if(st.view==='home')h+=landing();
+    a.innerHTML=h;
+  } else if(st.view==='seats'){
+    const tk=taken(), b=st.bus; let grid='';
+    for(let i=1;i<=40;i++){ if((i-1)%4===2) grid+='<span></span>';
+      const t=tk.has(i),s=st.sel.includes(i);
+      grid+=`<button class="${t?'taken':s?'sel':''}" data-seat="${i}" ${t?'disabled':''} aria-label="Seat ${seatName(i)}${t?' booked':''}" aria-pressed="${s}">${seatName(i)}</button>`;}
+    a.innerHTML=`<div class="sign"><h1>${esc(b.op)}</h1><p>${esc(st.q.from)} to ${esc(st.q.to)}, ${nice(st.q.date)}, ${hm(b.dep)} departure, ${b.type}</p></div>
+    <div class="layout"><div><div class="seats">${grid}</div><p class="legend"><span><i></i>Free</span><span><i style="background:var(--pick)"></i>Yours</span><span><i style="background:var(--taken)"></i>Booked</span></p></div>
+    <div class="card">${st.sel.length?`<form id="pf">${st.sel.map(i=>`<div class="pax"><label>Seat ${seatName(i)} passenger<input name="n${i}" required maxlength="40" placeholder="Full name"></label><label>Age<input name="a${i}" type="number" min="1" max="110" required></label><label>Gender<select name="g${i}"><option>Male</option><option>Female</option><option>Other</option></select></label></div>`).join('')}
+      <div class="pax" style="grid-template-columns:1fr 1fr"><label>Boarding point<select name="bp">${pts(st.q.from,b.dep)}</select></label><label>Dropping point<select name="dp">${pts(st.q.to,b.dep+b.dur)}</select></label></div>
+      <label>Mobile number<input name="ph" value="${me()?esc(me().phone):''}" required pattern="[6-9][0-9]{9}" inputmode="numeric" placeholder="10-digit number"></label>
+      <label style="margin-top:.6rem">Coupon code (optional)<input name="cp" id="cp" placeholder="Try SAFAR10 or FIRST50" autocomplete="off"></label><p class="m" id="cpmsg"></p>
+      <div class="row" style="margin-top:.8rem"><span>${st.sel.length} × ₹${b.fare}</span><span>₹${st.sel.length*b.fare}</span></div>
+      <div class="row"><span>Booking fee</span><span>₹${st.sel.length*15}</span></div>
+      <div class="row"><span>Discount</span><span id="disc">−₹0</span></div>
+      <div class="row total"><span>Total</span><span id="tot">₹${st.sel.length*(b.fare+15)}</span></div>
+      <button class="go" style="width:100%;margin-top:.6rem">Proceed to pay</button></form>`
+      :'<p class="m">Select your seats on the map. You can book up to 6 seats at a time.</p>'}${st.err?`<p class="err">${st.err}</p>`:''}</div></div>`;
+  } else if(st.view==='pay'){
+    const p=st.pay,t=p.t,M=[['upi','UPI'],['card','Card'],['nb','Net banking']];
+    a.innerHTML=`<div class="sign"><h1>Payment</h1><p>${esc(t.from)} to ${esc(t.to)}, ${nice(t.date)}, ${t.pax.length} seat${t.pax.length>1?'s':''}</p></div>
+    <div class="paywrap"><div class="card">
+      <div class="tabs2">${M.map(([k,l])=>`<button type="button" data-pm="${k}" aria-pressed="${p.method===k}">${l}</button>`).join('')}</div>
+      <form id="payf">${p.method==='upi'?`<label>UPI ID<input name="upi" required placeholder="name@okhdfc" autocomplete="off"></label><p class="m">A payment request will be sent to your UPI app.</p>`
+      :p.method==='card'?`<label>Card number<input name="cn" required inputmode="numeric" maxlength="23" placeholder="4111 1111 1111 1111" autocomplete="cc-number"></label><div class="pax" style="grid-template-columns:1fr 1fr"><label>Expiry (MM/YY)<input name="ex" required inputmode="numeric" placeholder="08/29" maxlength="5"></label><label>CVV<input name="cv" required inputmode="numeric" maxlength="4" type="password"></label></div><label>Name on card<input name="nm" required></label>`
+      :`<label>Bank<select name="bk">${['SBI','HDFC Bank','ICICI Bank','Axis Bank','Punjab National Bank','Kotak Mahindra Bank'].map(x=>`<option>${x}</option>`).join('')}</select></label>`}
+      ${p.err?`<p class="err">${p.err}</p>`:''}
+      <button class="go pay" ${p.busy?'disabled':''}>${p.busy?'Processing…':'Pay ₹'+t.total}</button></form>
+      <p class="m secure">🔒 Demo gateway: no real money is charged. Test card: 4111 1111 1111 1111</p>
+    </div>
+    <div class="card sum"><p class="m">Fare summary</p>${t.pax.map(x=>`<div class="row"><span>Seat ${x.seat}</span><span>${esc(x.name)}</span></div>`).join('')}<div class="row total"><span>To pay</span><span>₹${t.total}</span></div><button type="button" data-go="seats">Change seats</button></div></div>
+    ${p.busy?'<div class="overlay" role="status"><div class="spin"></div><p>Confirming your payment with the bank…</p></div>':''}`;
+  } else if(st.view==='ticket'){
+    a.innerHTML=`<div class="sign"><h1>Booking confirmed</h1><p>Show this ticket on your phone when you board</p></div>${ticketHTML(st.ticket)}<p class="actions no-print"><button class="go" data-view="${esc(st.ticket.pnr)}">View booking details</button> <button data-go="txns">Transactions</button> <button data-go="home">Book another trip</button></p>`;
+  } else if(st.view==='login'){
+    a.innerHTML=authHTML();
+  } else if(st.view==='mine'){a.innerHTML=bookingsHTML();
+  } else if(st.view==='booking'){a.innerHTML=bookingHTML();
+  } else if(st.view==='cancel'){a.innerHTML=cancelHTML();
+  } else if(st.view==='cancels'){a.innerHTML=cancelsHTML();
+  } else if(st.view==='txns'){a.innerHTML=txnsHTML();
+  }
+  if(st.view!=='home')a.insertAdjacentHTML('afterbegin',backBar());
+}
+function ticketHTML(t){
+  return `<div class="ticket ${t.status==='Cancelled'?'cancelled':''}"><p class="m">PNR</p><div class="pnr">${t.pnr}</div>
+  <p><b>${esc(t.from)} → ${esc(t.to)}</b>, ${nice(t.date)}, ${t.dep}<br>${esc(t.op)}, ${t.type}</p>
+  ${t.pax.map(p=>`<div class="row"><span>${esc(p.name)} (${p.age}, ${p.g})</span><span>Seat ${p.seat}</span></div>`).join('')}
+  ${t.txn?`<p class="m">Paid via ${t.paidVia}, Txn ID ${t.txn}</p>`:''}
+  ${t.bp?`<p class="m">Boarding: ${esc(t.bp)}<br>Dropping: ${esc(t.dp)}</p>`:''}
+  <div class="row total"><span>${t.status==='Cancelled'?'Refunded':'Paid'}</span><span>₹${t.status==='Cancelled'?t.refund:t.total}</span></div>
+  ${t.status==='Cancelled'?'<p class="tag">Cancelled</p>':t.key?`<button data-cancel="${t.pnr}" style="margin-top:.5rem">Cancel ticket</button><p class="m">Refund: 90% if cancelled 24h+ before departure, 50% if 6 to 24h before, none after that.</p>`:''}</div>`;
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'); if(g){st.err='';st.view=g.dataset.go==='results'&&st.q?'results':g.dataset.go==='results'?'home':g.dataset.go;st.sel=[];render();scrollTo(0,0);return;}
+  const b=e.target.closest('[data-bus]'); if(b){st.bus=buses(st.q).find(x=>x.id===b.dataset.bus);st.sel=[];st.err='';
+    if(!me()){st.next={view:'seats'};st.auth.tab='login';st.auth.msg='Please sign in or create an account to select seats.';st.view='login';render();scrollTo(0,0);return;}
+    st.view='seats';render();scrollTo(0,0);return;}
+  const pm=e.target.closest('[data-pm]'); if(pm){st.pay.method=pm.dataset.pm;st.pay.err='';render();return;}
+  const ft=e.target.closest('[data-ft]'); if(ft){st.ft=ft.dataset.ft;render();return;}
+  const c=e.target.closest('[data-cancel]'); if(c){st.pnr=c.dataset.cancel;st.view='cancel';render();scrollTo(0,0);return;}
+  const s=e.target.closest('[data-seat]'); if(s){const i=+s.dataset.seat;st.err='';
+    if(st.sel.includes(i))st.sel=st.sel.filter(x=>x!==i);else if(st.sel.length>=6)st.err='You can select up to 6 seats per booking.';else st.sel.push(i);render();}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault(); const f=new FormData(e.target);
+  if(e.target.id==='sf'){const q={from:normCity(f.get('from')),to:normCity(f.get('to')),date:f.get('date')};
+    if(!q.date||q.date<today()){st.q=q;st.err='Please choose today or a future date.';render();return;}
+    if(q.from===q.to){st.q=q;st.err='Origin and destination must be different cities.';render();return;}
+    st.q=q;st.err='';st.view='results';render();return;}
+  if(e.target.id==='pf'){const b=st.bus,k=busKey();
+    const t={user:(me()||{}).email,pnr:'SG'+Date.now().toString(36).toUpperCase().slice(-7),from:st.q.from,to:st.q.to,date:st.q.date,dep:hm(b.dep),op:b.op,type:b.type,
+      pax:st.sel.map(i=>({seat:seatName(i),name:f.get('n'+i).trim(),age:f.get('a'+i),g:f.get('g'+i)})),bp:f.get('bp'),dp:f.get('dp'),key:k,nums:st.sel.slice(),status:'Confirmed',fare:st.sel.length*b.fare,total:st.sel.length*(b.fare+15)-Math.max(0,coupon(f.get('cp')||'',st.sel.length,b.fare))};
+    st.pay={t,method:'upi',err:'',busy:false};st.view='pay';render();scrollTo(0,0);}
+  if(e.target.id==='payf'){payNow(new FormData(e.target));}
+});
+const pts=(c,t)=>['ISBT','Railway Station','City Bypass'].map((p,i)=>`<option>${esc(c)} ${p}, ${hm(t+i*20)}</option>`).join('');
+function coupon(code,n,fare){code=code.trim().toUpperCase();if(!code)return 0;if(code==='SAFAR10')return Math.min(200,Math.round(n*fare*.1));if(code==='FIRST50')return myT().length?-1:50;return -2;}
+function refund(t){const h=(new Date(t.date+'T'+t.dep)-Date.now())/36e5;return h>24?Math.round(t.fare*.9):h>6?Math.round(t.fare*.5):0;}
+document.addEventListener('change',e=>{if(e.target.id==='sort'){st.sort=e.target.value;render();}});
+function luhn(n){let s=0,d=false;for(let i=n.length-1;i>=0;i--){let x=+n[i];if(d){x*=2;if(x>9)x-=9}s+=x;d=!d}return s%10===0}
+function payNow(f){const p=st.pay;p.err='';
+  if(p.method==='upi'&&!/^[\w.-]{2,}@[a-z]{2,}$/i.test(f.get('upi').trim()))p.err='Enter a valid UPI ID, for example name@okhdfc.';
+  if(p.method==='card'){const n=f.get('cn').replace(/\s/g,''),[mm,yy]=(f.get('ex')||'').split('/').map(Number);
+    if(!/^\d{13,19}$/.test(n)||!luhn(n))p.err='Invalid card number. Please check and try again.';
+    else if(!(mm>=1&&mm<=12)||!yy||new Date(2000+yy,mm)<=new Date())p.err='The expiry date is invalid or has passed.';
+    else if(!/^\d{3,4}$/.test(f.get('cv')))p.err='CVV must be 3 or 4 digits.';}
+  if(p.err)return render();
+  p.busy=true;render();
+  setTimeout(()=>{const t=p.t;db.booked[t.key]=[...(db.booked[t.key]||[]),...t.nums];t.paidVia=p.method==='upi'?'UPI':p.method==='card'?'Card':'Net banking';t.paidAt=Date.now();t.dur=st.bus?st.bus.dur:0;t.txn='TXN'+Math.random().toString(36).slice(2,10).toUpperCase();
+    db.tickets.push(t);save();st.ticket=t;st.pay=null;st.sel=[];st.view='ticket';render();scrollTo(0,0);},2200);}
+document.addEventListener('input',e=>{if(e.target.name==='cn'){e.target.value=e.target.value.replace(/\D/g,'').slice(0,19).replace(/(.{4})(?=.)/g,'$1 ');return;}
+  if(e.target.name==='ex'){const v=e.target.value.replace(/\D/g,'').slice(0,4);e.target.value=v.length>2?v.slice(0,2)+'/'+v.slice(2):v;return;}
+  if(e.target.id!=='cp')return;const n=st.sel.length,b=st.bus,d=coupon(e.target.value,n,b.fare),ok=Math.max(0,d);
+  document.getElementById('disc').textContent='−₹'+ok;document.getElementById('tot').textContent='₹'+(n*(b.fare+15)-ok);
+  document.getElementById('cpmsg').textContent=d===-1?'FIRST50 is valid on your first booking only.':d===-2?'This coupon code is not valid.':d>0?'Coupon applied. You save ₹'+d+'.':'';});
+render();
+
+/* Date controls */
+document.addEventListener('click',e=>{
+  const d=e.target.closest('[data-date]');
+  if(d&&st.q){st.q.date=d.dataset.date;st.sel=[];render();return;}
+  const qd=e.target.closest('[data-qd]');
+  if(qd){const f=qd.closest('form'),i=f.querySelector('input[name=date]');i.value=qd.dataset.qd;syncDq(f);}
+});
+document.addEventListener('change',e=>{if(e.target.name==='date'&&e.target.form)syncDq(e.target.form);});
+const syncDq=f=>{const v=f.querySelector('input[name=date]').value;f.querySelectorAll('[data-qd]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.qd===v)));};
+
+/* City search: autocomplete + background slideshow */
+const normCity=v=>{v=String(v).trim().replace(/\s+/g,' ');const m=CITIES.find(c=>c.toLowerCase()===v.toLowerCase());return m||v.replace(/\b\w/g,c=>c.toUpperCase());};
+function suggest(inp){
+  const from=inp.id==='fromCity',box=document.getElementById(from?'fromSuggestions':'toSuggestions');if(!box)return;
+  const v=inp.value.trim().toLowerCase(),other=document.getElementById(from?'toCity':'fromCity').value.trim().toLowerCase();
+  let L=CITY_DATA.filter(c=>c.n.toLowerCase()!==other);
+  if(v)L=L.filter(c=>c.n.toLowerCase().includes(v)||c.s.toLowerCase().startsWith(v)).sort((a,b)=>b.n.toLowerCase().startsWith(v)-a.n.toLowerCase().startsWith(v)||a.n.localeCompare(b.n));
+  L=L.slice(0,8);
+  box.innerHTML=L.length?L.map(c=>`<button type="button" class="city-option" data-city="${esc(c.n)}">${esc(c.n)}<small>${esc(c.s)}</small></button>`).join(''):`<div class="city-option"><small>No match for "${esc(inp.value)}". You can still search with this name.</small></div>`;
+  box.classList.add('show');
+}
+const closeSug=()=>document.querySelectorAll('.city-suggestions.show').forEach(b=>b.classList.remove('show'));
+document.addEventListener('input',e=>{if(e.target.id==='fromCity'||e.target.id==='toCity')suggest(e.target);});
+document.addEventListener('focusin',e=>{if(e.target.id==='fromCity'||e.target.id==='toCity'){closeSug();suggest(e.target);}});
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-city]');
+  if(o){const w=o.closest('.city-wrap'),i=w.querySelector('input');i.value=o.dataset.city;closeSug();i.focus();closeSug();return;}
+  const r=e.target.closest('[data-route]');
+  if(r){const [a,b]=r.dataset.route.split('|');st.q={from:a,to:b,date:(st.q&&st.q.date)||today()};st.err='';st.view='results';render();scrollTo(0,0);return;}
+  if(!e.target.closest('.city-wrap'))closeSug();
+});
+document.addEventListener('keydown',e=>{
+  const t=e.target,inInput=t.id==='fromCity'||t.id==='toCity',inOpt=t.classList&&t.classList.contains('city-option');
+  if(!inInput&&!inOpt)return;
+  if(e.key==='Escape'){closeSug();return;}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  const opts=[...t.closest('.city-wrap').querySelectorAll('button.city-option')];if(!opts.length)return;e.preventDefault();
+  const i=inOpt?opts.indexOf(t)+(e.key==='ArrowDown'?1:-1):0;
+  if(i<0){t.closest('.city-wrap').querySelector('input').focus();return;}
+  (opts[i]||opts[opts.length-1]).focus();
+});
+(()=>{const el=[...document.querySelectorAll('.bgfx i')];let n=0,k=0;
+  const show=()=>{const u=BG[n++%BG.length],im=new Image();
+    im.onload=()=>{const t=el[k],o=el[k^1];t.style.backgroundImage=`url('${u}')`;o.classList.remove('on');t.classList.remove('on');void t.offsetWidth;t.classList.add('on');k^=1;};
+    im.src=u;};
+  show();setInterval(show,8000);})();
+
+
+/* Destinations + login / sign up (demo: accounts live only in this browser) */
+document.addEventListener('click',e=>{
+  const dd=e.target.closest('[data-dest]');
+  if(dd){const fi=document.getElementById('fromCity'),dt=document.querySelector('input[name=date]');
+    let from=normCity((fi&&fi.value)||(st.q&&st.q.from)||'Delhi'),to=dd.dataset.dest;if(from===to)from='Panipat';
+    st.q={from,to,date:(dt&&dt.value>=today()&&dt.value)||(st.q&&st.q.date)||today()};st.err='';st.view='results';render();scrollTo(0,0);return;}
+  const at=e.target.closest('[data-atab]');
+  if(at){st.auth.tab=at.dataset.atab;st.auth.err='';st.auth.msg='';render();return;}
+  const ey=e.target.closest('[data-eye]');
+  if(ey){const i=ey.parentElement.querySelector('input');i.type=i.type==='password'?'text':'password';ey.textContent=i.type==='password'?'Show':'Hide';ey.setAttribute('aria-label',i.type==='password'?'Show password':'Hide password');return;}
+  if(e.target.closest('[data-logout]')){sess=null;try{localStorage.removeItem(SKEY);sessionStorage.removeItem(SKEY)}catch(x){}st.view='home';st.next=null;st.sel=[];render();scrollTo(0,0);}
+});
+async function hashPw(pw,salt){
+  if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+  return 'f'+hash(salt+pw).toString(16);}
+const saveUsers=()=>{try{localStorage.setItem(UKEY,JSON.stringify(users))}catch(e){}};
+function findUser(id){id=String(id).trim().toLowerCase();if(id.includes('@'))return users[id]?{email:id,...users[id]}:null;
+  const e=Object.keys(users).find(k=>users[k].phone===id);return e?{email:e,...users[e]}:null;}
+function loginAs(email,remember=true){
+  sess=email;try{(remember?localStorage:sessionStorage).setItem(SKEY,email);(remember?sessionStorage:localStorage).removeItem(SKEY);}catch(e){}
+  const nx=st.next;st.next=null;st.auth={tab:'login',err:'',msg:'',v:{}};
+  st.view=nx&&nx.view==='seats'&&st.bus?'seats':nx&&['mine','txns','cancels'].includes(nx.view)?nx.view:'home';render();scrollTo(0,0);}
+const pwScore=p=>{if(!p)return 0;if(p.length<8)return 1;return Math.min(4,Math.max(1,(p.length>=8)+(p.length>=12)+(/[a-z]/.test(p)&&/[A-Z]/.test(p))+/\d/.test(p)+/[^A-Za-z0-9]/.test(p)));};
+const PWHINT='Use at least 8 characters with letters and numbers.';
+function authHTML(){
+  const a=st.auth,v=a.v||{},m=me(),tab=a.tab;
+  const pic=`linear-gradient(160deg,rgba(28,22,96,.86),rgba(150,40,110,.55)),${picBg('photo-1524492412937-b28074a5d7da',0)}`;
+  const HEAD={login:['Welcome back','Sign in to manage your trips, bookings and refunds.'],register:['Create your account','Join SafarGo to book bus tickets faster across India.'],forgot:['Reset your password','Verify your details and choose a new password.']};
+  const [h2,lead]=m?['Your account','Manage your profile and travel history.']:HEAD[tab]||HEAD.login;
+  const perks=[['Reserve seats in seconds','Live seat map with instant confirmation.'],['Every trip in one place','Bookings, transactions and refund status in one dashboard.'],['Member offers','Apply SAFAR10 or FIRST50 on eligible bookings.']];
+  const side=`<aside class="authpic" style="background-image:${pic}"><div class="brand">SafarGo</div><div><h2>${h2}</h2><p class="lead">${lead}</p>
+    <ul class="perks">${perks.map(([t,d])=>`<li><span class="tick">✓</span><div><b>${t}</b><small>${d}</small></div></li>`).join('')}</ul></div></aside>`;
+  if(m){const n=myT(),up=n.filter(t=>tStat(t)==='Upcoming').length,ini=m.name.split(' ').filter(Boolean).map(x=>x[0]).slice(0,2).join('').toUpperCase();
+    return `<div class="authwrap">${side}<section class="card authcard acct"><div class="avatar">${esc(ini)}</div><h2>${esc(m.name)}</h2><p class="m">${esc(m.email)} · +91 ${esc(m.phone)}</p>
+      <div class="sumcards"><div class="card"><p class="m">Total bookings</p><div class="fare" style="text-align:left">${n.length}</div></div><div class="card"><p class="m">Upcoming trips</p><div class="fare" style="text-align:left">${up}</div></div><div class="card"><p class="m">Member since</p><div class="fare" style="text-align:left;font-size:1rem">${m.created?new Date(m.created).toLocaleDateString('en-IN',{month:'short',year:'numeric'}):'—'}</div></div></div>
+      <p class="actions"><button class="go" data-go="home">Search buses</button><button data-go="mine">My bookings</button><button data-logout>Sign out</button></p></section></div>`;}
+  const eye='<button type="button" class="eye" data-eye aria-label="Show password">Show</button>';
+  const alert=(a.err?`<div class="alert err" role="alert">${esc(a.err)}</div>`:'')+(a.msg?`<div class="alert info" role="status">${esc(a.msg)}</div>`:'');
+  const meter=`<div class="meter s0" id="pwm"><i></i></div><small class="m" id="pwl">${PWHINT}</small>`;
+  const forms={
+   login:`<form id="lf" class="authf" novalidate><label>Email or mobile number<input name="id" required autocomplete="username" value="${esc(v.id||'')}" placeholder="name@example.com or 10-digit mobile"></label>
+     <label>Password<span class="pw"><input name="pw" type="password" required autocomplete="current-password" placeholder="Enter your password">${eye}</span></label>
+     <div class="between"><label class="chk"><input type="checkbox" name="rem" checked> Remember me</label><a href="#" data-atab="forgot">Forgot password?</a></div>
+     <button class="go">Sign in</button><p class="swap">New to SafarGo? <a href="#" data-atab="register">Create an account</a></p></form>`,
+   register:`<form id="rf" class="authf" novalidate><label>Full name<input name="name" required maxlength="40" autocomplete="name" value="${esc(v.name||'')}" placeholder="As on your ID"></label>
+     <label>Email address<input name="email" type="email" required autocomplete="email" value="${esc(v.email||'')}" placeholder="name@example.com"></label>
+     <label>Mobile number<span class="ig"><span class="pre">+91</span><input name="phone" required inputmode="numeric" maxlength="10" autocomplete="tel-national" value="${esc(v.phone||'')}" placeholder="10-digit mobile number"></span></label>
+     <label>Password<span class="pw"><input name="pw" type="password" required autocomplete="new-password" placeholder="Create a password">${eye}</span></label>${meter}
+     <label>Confirm password<input name="pw2" type="password" required autocomplete="new-password" placeholder="Re-enter your password"></label>
+     <button class="go">Create account</button><p class="swap">Already have an account? <a href="#" data-atab="login">Sign in</a></p></form>`,
+   forgot:`<form id="ff" class="authf" novalidate><label>Email address<input name="email" type="email" required autocomplete="email" value="${esc(v.email||'')}" placeholder="name@example.com"></label>
+     <label>Registered mobile number<span class="ig"><span class="pre">+91</span><input name="phone" required inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"></span></label>
+     <label>New password<span class="pw"><input name="pw" type="password" required autocomplete="new-password" placeholder="Create a new password">${eye}</span></label>${meter}
+     <label>Confirm new password<input name="pw2" type="password" required autocomplete="new-password" placeholder="Re-enter your new password"></label>
+     <button class="go">Reset password</button><p class="swap"><a href="#" data-atab="login">← Back to sign in</a></p></form>`};
+  return `<div class="authwrap">${side}<section class="card authcard">
+    ${tab==='forgot'?'':`<div class="tabs2"><button type="button" data-atab="login" aria-pressed="${tab==='login'}">Sign in</button><button type="button" data-atab="register" aria-pressed="${tab==='register'}">Create account</button></div>`}
+    <h2 class="atitle">${tab==='login'?'Sign in to your account':tab==='register'?'Create your free account':'Reset password'}</h2>${alert}${forms[tab]||forms.login}
+    <p class="m secure">🔒 Your account is stored on this device only. This is a demonstration site and no real payments are processed.</p></section></div>`;}
+document.addEventListener('click',e=>{const l=e.target.closest('a[data-atab]');if(l)e.preventDefault();});
+document.addEventListener('input',e=>{if(e.target.name!=='pw'||!e.target.closest('#rf,#ff'))return;
+  const sc=pwScore(e.target.value),mt=document.getElementById('pwm'),lb=document.getElementById('pwl');if(!mt)return;
+  mt.className='meter s'+sc;lb.textContent=e.target.value?['','Too weak','Fair','Good','Strong'][sc]:PWHINT;});
+const EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function pwProblem(p,p2){if(p.length<8)return 'Password must be at least 8 characters long.';if(!/[A-Za-z]/.test(p)||!/\d/.test(p))return 'Password must include both letters and numbers.';if(p!==p2)return 'The two passwords do not match.';return '';}
+document.addEventListener('submit',async e=>{
+  const id=e.target.id;if(!['lf','rf','ff'].includes(id))return;e.preventDefault();
+  const f=new FormData(e.target),a=st.auth;a.err='';a.msg='';
+  if(id==='lf'){a.v={id:f.get('id')};
+    if(a.lock&&Date.now()<a.lock){a.err='Too many unsuccessful attempts. Please try again in a few seconds.';render();return;}
+    const u=findUser(f.get('id'));
+    if(!f.get('id').trim()||!f.get('pw')){a.err='Enter your email or mobile number and password.';render();return;}
+    if(!u||u.hash!==await hashPw(f.get('pw'),u.salt)){a.fails=(a.fails||0)+1;if(a.fails>=5){a.lock=Date.now()+30000;a.fails=0;}a.err='Incorrect email, mobile number or password.';render();return;}
+    a.fails=0;loginAs(u.email,!!f.get('rem'));return;}
+  const email=String(f.get('email')).trim().toLowerCase(),phone=String(f.get('phone')).trim();
+  if(id==='ff'){a.v={email};
+    const u=users[email];
+    if(!EMAIL_RE.test(email)||!/^[6-9]\d{9}$/.test(phone))a.err='Enter a valid email address and 10-digit mobile number.';
+    else if(!u||u.phone!==phone)a.err='We could not verify these details. Check your email and registered mobile number.';
+    else a.err=pwProblem(f.get('pw'),f.get('pw2'));
+    if(a.err){render();return;}
+    const salt=Math.random().toString(36).slice(2,12);users[email]={...u,salt,hash:await hashPw(f.get('pw'),salt)};saveUsers();
+    a.tab='login';a.v={id:email};a.msg='Your password has been updated. Please sign in.';render();return;}
+  const name=String(f.get('name')).trim().replace(/\s+/g,' ');a.v={name,email,phone};
+  if(name.length<2)a.err='Enter your full name.';
+  else if(!EMAIL_RE.test(email))a.err='Enter a valid email address.';
+  else if(!/^[6-9]\d{9}$/.test(phone))a.err='Enter a valid 10-digit Indian mobile number.';
+  else a.err=pwProblem(f.get('pw'),f.get('pw2'));
+  if(!a.err&&users[email])a.err='An account with this email already exists. Please sign in.';
+  if(!a.err&&findUser(phone))a.err='An account with this mobile number already exists.';
+  if(a.err){render();return;}
+  const salt=Math.random().toString(36).slice(2,12);
+  users[email]={name,phone,salt,hash:await hashPw(f.get('pw'),salt),created:Date.now()};saveUsers();loginAs(email,true);
+});
+/* Back button, history, booking/cancel/transaction handlers */
+const PARENT={results:'home',seats:'results',pay:'seats',ticket:'home',login:'home',mine:'home',txns:'home',cancels:'home',booking:'mine',cancel:'booking'};
+function goBack(){
+  if(hdepth>0){try{history.back();return;}catch(e){}}
+  st.view=PARENT[st.view]||'home';if(st.view==='results'&&!st.q)st.view='home';st.sel=[];render();scrollTo(0,0);}
+addEventListener('popstate',e=>{const s0=e.state||{v:'home'};hdepth=Math.max(0,hdepth-1);popping=true;
+  st.view=s0.v||'home';if(s0.q)st.q=s0.q;if(s0.p)st.pnr=s0.p;if(s0.b&&st.q)st.bus=buses(st.q).find(x=>x.id===s0.b)||st.bus;
+  st.sel=[];st.err='';render();popping=false;scrollTo(0,0);});
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-back]')){goBack();return;}
+  const v=e.target.closest('[data-view]');if(v){st.pnr=v.dataset.view;st.focus=null;st.view='booking';render();scrollTo(0,0);return;}
+  const bt=e.target.closest('[data-bt]');if(bt){st.bt=bt.dataset.bt;render();return;}
+  const tf=e.target.closest('[data-tf]');if(tf){st.tf=tf.dataset.tf;render();return;}
+  if(e.target.closest('[data-print]')){window.print();return;}
+  const cp=e.target.closest('[data-copy]');
+  if(cp){const c=cp.dataset.copy;(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>{cp.textContent='Copied ✓'},()=>{cp.textContent='Code: '+c});setTimeout(()=>{cp.textContent='Copy code'},2000);}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='cf')return;e.preventDefault();
+  const t=myT().find(x=>x.pnr===st.pnr);if(!t||t.status==='Cancelled'||dts(t)<=new Date())return;
+  doCancel(t,new FormData(e.target).get('why'));st.focus=t.pnr;st.view='cancels';render();scrollTo(0,0);});
+setInterval(()=>{if((st.view==='cancels'||st.view==='txns')&&myT().some(t=>t.status==='Cancelled'&&rStat(t)==='processing'))render();},5000);
+try{history.replaceState({v:'home'},'')}catch(e){}
+
+// SafarGo smart help chatbot (rule-based, runs fully in the browser)
+(() => {
+  const panel=document.getElementById('helpPanel'),launch=document.getElementById('helpLaunch'),messages=document.getElementById('chatMessages'),
+    input=document.getElementById('chatInput'),lang=document.getElementById('botLang'),quick=document.getElementById('chatQuick');
+  const pick=o=>lang.value==='en'?o.en:lang.value==='hi'?(o.hi||o.hl):o.hl;
+  const R=(en,hl,hi,acts)=>({text:pick({en,hl,hi}),acts});
+  const QUICK={hl:['Ticket kaise book karun?','Delhi to Jaipur kal','Coupon codes','Meri booking','Cancel / refund','Date kaise badlun?'],
+    en:['How do I book a ticket?','Delhi to Jaipur tomorrow','Coupon codes','My bookings','Cancel / refund','How to change date?'],
+    hi:['टिकट कैसे बुक करूँ?','Delhi to Jaipur कल','कूपन कोड','मेरी बुकिंग','कैंसिल / रिफंड','तारीख कैसे बदलूँ?']};
+  const WELCOME={en:'Hello! I am the SafarGo assistant. Ask about booking, seats, dates, payment or cancellation, or type a route like "Panipat to Delhi tomorrow". 😊',
+    hl:'Namaste! Main SafarGo assistant hoon. Booking, seats, date, payment ya cancel ke baare me poochho, ya route likho jaise "Panipat to Delhi kal". 😊',
+    hi:'नमस्ते! मैं SafarGo असिस्टेंट हूँ। बुकिंग, सीट, तारीख, पेमेंट या कैंसिल के बारे में पूछिए, या रूट लिखिए जैसे "Panipat to Delhi कल"। 😊'};
+  const add=(text,who,acts)=>{const el=document.createElement('div');el.className='chat-bubble '+who;el.textContent=text;messages.appendChild(el);
+    if(acts&&acts.length){const w=document.createElement('div');w.className='chat-acts';acts.forEach(a=>{const b=document.createElement('button');b.type='button';b.textContent=a.label;b.addEventListener('click',a.fn);w.appendChild(b);});messages.appendChild(w);}
+    messages.scrollTop=messages.scrollHeight;return el;};
+  const say=r=>{const t=add('•••','bot typing');setTimeout(()=>{t.remove();add(r.text,'bot',r.acts);},450);};
+  const welcome=()=>add(WELCOME[lang.value==='mix'?'hl':lang.value],'bot');
+  const drawQuick=()=>{const k=lang.value==='mix'?'hl':lang.value;quick.innerHTML=QUICK[k].map(q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join('');};
+
+  const closeP=()=>panel.classList.remove('open');
+  const openRes=q=>{st.q=q;st.err='';st.view='results';st.ft='all';st.sel=[];render();scrollTo(0,0);closeP();};
+  const openMine=()=>{st.view='mine';st.sel=[];render();scrollTo(0,0);closeP();};
+  const A_MINE={label:'My bookings',fn:openMine};
+  const goV=v=>()=>{st.view=v;st.sel=[];render();scrollTo(0,0);closeP();};
+  const A_TXN={label:'Transactions',fn:goV('txns')},A_CANC={label:'Cancellation status',fn:goV('cancels')};
+  const A_LOGIN={label:'Sign in',fn:()=>{st.view='login';st.auth.msg='';render();scrollTo(0,0);closeP();}};
+
+  const ALIAS={bangalore:'Bengaluru',bombay:'Mumbai',calcutta:'Kolkata',gurgaon:'Gurugram',mysore:'Mysuru',trivandrum:'Thiruvananthapuram',vizag:'Visakhapatnam',banaras:'Varanasi',goa:'Panaji',allahabad:'Prayagraj',madras:'Chennai',cochin:'Kochi',trichy:'Tiruchirappalli'};
+  function findCities(s){const out=[];[...CITIES.map(c=>[c.toLowerCase(),c]),...Object.entries(ALIAS)].forEach(([k,c])=>{
+      const m=new RegExp('(^|[^a-z])'+k+'(?![a-z])').exec(s);if(m&&!out.some(o=>o.c===c))out.push({c,i:m.index+m[1].length});});
+    return out.sort((a,b)=>a.i-b.i).map(o=>o.c);}
+  const dayOf=s=>/parso|परसों|day after/.test(s)?2:/\bkal\b|कल|tomorrow/.test(s)?1:/\baaj\b|आज|today/.test(s)?0:null;
+
+  function routeReply(from,to,s){
+    const off=dayOf(s),date=off==null?((st.q&&st.q.date>=today()&&st.q.date)||today()):addDays(off),q={from,to,date};
+    let L=buses(q);
+    if(date===today()){const n=new Date(),m=n.getHours()*60+n.getMinutes()+30;L=L.filter(b=>b.dep>m);}
+    if(!L.length)return R(`No more buses today for ${from} → ${to}. Try tomorrow.`,`Aaj ke liye ${from} → ${to} ki koi bus nahi bachi. Kal ki dekho.`,`आज ${from} → ${to} की कोई बस नहीं बची। कल की देखिए।`,
+      [{label:'Kal ki buses',fn:()=>openRes({...q,date:addDays(1)})}]);
+    const c=L.reduce((a,b)=>b.fare<a.fare?b:a),e=L[0];
+    return R(`${from} → ${to}, ${nice(date)}: ${L.length} buses. Cheapest ₹${c.fare} (${c.op}, ${c.type}); earliest ${hm(e.dep)} (${e.op}).`,
+      `${from} → ${to}, ${nice(date)}: ${L.length} buses mil rahi hain. Sabse sasti ₹${c.fare} (${c.op}, ${c.type}); sabse jaldi ${hm(e.dep)} (${e.op}).`,
+      `${from} → ${to}, ${nice(date)}: ${L.length} बसें उपलब्ध हैं। सबसे सस्ती ₹${c.fare} (${c.op}); सबसे जल्दी ${hm(e.dep)} बजे।`,
+      [{label:'Buses dekho / View buses',fn:()=>openRes(q)}]);
+  }
+  const tkLine=t=>`${t.pnr}: ${t.from} → ${t.to}, ${nice(t.date)} ${t.dep}, ${t.status}`;
+
+  const INTENTS=[
+    [/transaction|txn|statement|payment history|cancel status|refund status|refund kab|लेनदेन|लेन-देन/,()=>R('Open Transactions to see all payments and refunds, or Cancellation status to track a refund step by step.',
+      'Transactions page par saare payments aur refunds dikhte hain. Cancellation status page par refund ka step-by-step status milta hai.',
+      'Transactions पेज पर सभी पेमेंट और रिफंड दिखते हैं। Cancellation status पेज पर रिफंड का स्टेटस मिलता है।',[A_TXN,A_CANC])],
+    [/login|log in|sign ?up|register|password|account|लॉगिन|पासवर्ड|खाता/,()=>R('Tap Sign in at the top right. Create an account with name, email, mobile and password. You must be logged in to pick seats and see My bookings. This is a demo: accounts are saved only in your own browser.',
+      'Upar right me Sign in dabao. Naam, email, mobile aur password se account banao. Seats chunne aur My bookings dekhne ke liye login zaroori hai. Yeh demo hai: account sirf aapke apne browser me save hota hai.',
+      'ऊपर Sign in दबाएँ। नाम, ईमेल, मोबाइल और पासवर्ड से खाता बनाएँ। सीट चुनने और My bookings देखने के लिए लॉगिन ज़रूरी है। यह डेमो है, खाता सिर्फ आपके ब्राउज़र में सेव होता है।',[A_LOGIN])],
+    [/cancel|refund|रद्द|कैंसिल|रिफंड|पैसे वापस/,()=>R('Open My bookings and tap Cancel ticket. Refund: 90% if more than 24h before departure, 50% for 6 to 24h, none after that. You see the refund amount before confirming.',
+      'My bookings kholo aur Cancel ticket dabao. Refund: 24 ghante se pehle 90%, 6 se 24 ghante pehle 50%, uske baad koi refund nahi. Confirm karne se pehle refund amount dikh jata hai.',
+      'My bookings खोलें और Cancel ticket दबाएँ। रिफंड: 24 घंटे से पहले 90%, 6 से 24 घंटे पहले 50%, उसके बाद नहीं। कन्फर्म से पहले रिफंड राशि दिखती है।',[A_MINE])],
+    [/coupon|discount|offer|promo|safar10|first50|कूपन|कोड|छूट/,()=>R('SAFAR10: 10% off (max ₹200). FIRST50: ₹50 off on your first booking. Enter the code in the Coupon box after selecting seats.',
+      'SAFAR10: 10% off (max ₹200). FIRST50: pehli booking par ₹50 off. Seats chunne ke baad Coupon box me code daalo.',
+      'SAFAR10: 10% छूट (अधिकतम ₹200)। FIRST50: पहली बुकिंग पर ₹50 की छूट। सीट चुनने के बाद Coupon बॉक्स में कोड डालें।')],
+    [/pay|upi|card|net ?banking|पेमेंट|कार्ड|भुगतान/,()=>R('This is a demo checkout, no real money is charged. UPI: use an ID like name@okhdfc. Card test: 4111 1111 1111 1111 with a future expiry (e.g. 08/29) and a 3-4 digit CVV.',
+      'Yeh demo checkout hai, asli paisa nahi katta. UPI me name@okhdfc jaisa ID daalo. Card test: 4111 1111 1111 1111, future expiry (jaise 08/29) aur 3-4 digit CVV.',
+      'यह डेमो पेमेंट है, असली पैसे नहीं कटते। UPI में name@okhdfc जैसा ID डालें। टेस्ट कार्ड: 4111 1111 1111 1111, आगे की एक्सपायरी और 3-4 अंक का CVV।')],
+    [/seat|सीट/,()=>R('Tap Select seats on a bus. Free seats are tappable, grey seats are booked and your picks turn orange. Up to 6 seats per booking.',
+      'Bus par Select seats dabao. Free seat tap karo, grey seat booked hai aur aapki chuni seat orange ho jati hai. Ek booking me 6 seats tak.',
+      'बस पर Select seats दबाएँ। खाली सीट पर टैप करें, ग्रे सीट बुक है और आपकी चुनी सीट नारंगी हो जाती है। एक बुकिंग में 6 सीट तक।')],
+    [/boarding|dropping|pickup|drop point|बोर्डिंग|ड्रॉप/,()=>R('After picking seats, the form has Boarding and Dropping point dropdowns (ISBT, Railway Station, City Bypass, each with its own time).',
+      'Seats chunne ke baad form me Boarding aur Dropping point dropdown milta hai (ISBT, Railway Station, City Bypass, alag-alag time ke saath).')],
+    [/\bac\b|non-?ac|sleeper|seater|filter|sort|स्लीपर/,()=>R('Bus types: AC Sleeper, AC Seater, Non-AC Seater. On the results page use the All / AC / Non-AC / Sleeper filters and sort by earliest, lowest fare, fastest or top rated.',
+      'Bus types: AC Sleeper, AC Seater, Non-AC Seater. Results page par All / AC / Non-AC / Sleeper filter aur sort (earliest, lowest fare, fastest, top rated) milta hai.')],
+    [/date|tarikh|tareekh|calendar|aaj|\bkal\b|today|tomorrow|parso|तारीख|तारिख|आज|कल/,()=>R('On Home, use the Date box or the Today / Tomorrow buttons below it. On results, tap any day in the 7-day strip at the top. Past dates are not allowed. You can also type "Delhi to Jaipur tomorrow".',
+      'Home par Date box ya uske neeche Today / Tomorrow buttons use karo. Results par upar 7 din ki strip me kisi bhi din par tap karo. Purani date allowed nahi hai. Aap "Delhi to Jaipur kal" bhi likh sakte ho.',
+      'होम पर Date बॉक्स या उसके नीचे Today / Tomorrow बटन इस्तेमाल करें। रिज़ल्ट पर ऊपर 7 दिन की पट्टी में किसी दिन पर टैप करें। पुरानी तारीख नहीं चलेगी।')],
+    [/city|shehar|sheher|शहर|which cities|kaun ?si/,()=>R(`${CITIES.length}+ Indian cities are listed. Type in the From or To box to see suggestions. If your town is not listed you can still type it. Or write a route like "Panipat to Delhi".`,
+      `${CITIES.length}+ Indian cities list me hain. From ya To box me type karo, suggestions aayenge. Aapka shehar list me na ho to bhi type karke search kar sakte ho. Ya route likho: "Panipat to Delhi".`)],
+    [/book|ticket|kaise|how|बुक|टिकट|कैसे/,()=>R('Steps: 1) choose From, To and Date 2) Search buses 3) pick a bus and seats 4) enter passenger details and mobile number 5) pay (demo). Tell me a route like "Delhi to Jaipur tomorrow" and I will show the buses.',
+      'Steps: 1) From, To, Date chuno 2) Search buses 3) bus aur seats chuno 4) passenger details + mobile number 5) pay karo (demo). Route batao jaise "Delhi to Jaipur kal", main buses dikha dunga.',
+      'स्टेप्स: 1) From, To, Date चुनें 2) Search buses 3) बस और सीट चुनें 4) यात्री की जानकारी और मोबाइल नंबर 5) पेमेंट (डेमो)। रूट बताइए, जैसे "Delhi to Jaipur कल"।')],
+    [/thank|shukriya|dhanyavad|धन्यवाद|शुक्रिया/,()=>R('You are welcome! Happy journey 🚌','Koi baat nahi! Happy journey 🚌','आपका स्वागत है! शुभ यात्रा 🚌')],
+    [/bye|alvida|अलविदा/,()=>R('Bye! Safe travels.','Bye! Safar mubarak.','अलविदा! शुभ यात्रा।')],
+    [/human|agent|support|contact|call|complaint|shikayat|शिकायत/,()=>R('I am a demo bot, there is no live agent here. I can help with routes, bookings, seats, dates, payment, coupons and cancellation.',
+      'Main demo bot hoon, yahan live agent nahi hai. Routes, booking, seats, date, payment, coupon aur cancel me madad kar sakta hoon.')],
+    [/^(hi+|hello|hey|namaste|namaskar|नमस्ते|हेलो)/,()=>R('Hello! 😊 Where do you want to travel?','Namaste! 😊 Kahan jaana hai? Route likho, jaise "Panipat to Delhi kal".','नमस्ते! 😊 कहाँ जाना है? रूट लिखिए।')]
+  ];
+  function reply(q){
+    const s=q.toLowerCase(),pn=/sg[0-9a-z]{5,9}/.exec(s);
+    if(pn){const t=myT().find(x=>x.pnr.toLowerCase()===pn[0]);
+      return t?R(`Found: ${tkLine(t)}. Seats: ${t.pax.map(p=>p.seat).join(', ')}.`,`Mil gaya: ${tkLine(t)}. Seats: ${t.pax.map(p=>p.seat).join(', ')}.`,`मिल गया: ${tkLine(t)}। सीट: ${t.pax.map(p=>p.seat).join(', ')}।`,[A_MINE])
+        :R('No ticket with that PNR on this device.','Is PNR ka koi ticket is device par nahi mila.');}
+    if(/pnr|my ?bookings?|meri booking|mera ticket|booking status|मेरी बुकिंग|मेरा टिकट|मेरे टिकट/.test(s)){
+      if(!me())return R('Please login first to see your bookings.','Bookings dekhne ke liye pehle login karo.','बुकिंग देखने के लिए पहले लॉगिन करें।',[A_LOGIN]);
+      if(!myT().length)return R('You have no bookings yet. Search a route to book your first trip.','Abhi koi booking nahi hai. Pehli trip book karne ke liye route search karo.','अभी कोई बुकिंग नहीं है।');
+      const L=myT().slice(-3).reverse().map(tkLine).join('\n');
+      return R(`Your latest bookings:\n${L}`,`Aapki latest bookings:\n${L}`,`आपकी ताज़ा बुकिंग:\n${L}`,[A_MINE]);}
+    const cs=findCities(s);
+    if(cs.length>=2&&!/cancel|refund|coupon|कैंसिल|रिफंड/.test(s))return routeReply(cs[0],cs[1],s);
+    const f=INTENTS.find(i=>i[0].test(s));
+    if(f)return f[1]();
+    return R('I did not get that. Type a route like "Panipat to Delhi tomorrow", or ask about booking, seats, date, payment, coupons or cancellation.',
+      'Samajh nahi aaya. Route likho jaise "Panipat to Delhi kal", ya booking, seats, date, payment, coupon ya cancel ke baare me poochho.',
+      'समझ नहीं आया। रूट लिखिए जैसे "Panipat to Delhi कल", या बुकिंग, सीट, तारीख, पेमेंट, कूपन या कैंसिल के बारे में पूछिए।');
+  }
+  const send=q=>{q=q.trim();if(!q)return;add(q,'user');say(reply(q));};
+  launch.addEventListener('click',()=>{panel.classList.toggle('open');if(panel.classList.contains('open'))input.focus();});
+  document.getElementById('helpClose').addEventListener('click',closeP);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&panel.classList.contains('open')&&!document.querySelector('.city-suggestions.show'))closeP();});
+  quick.addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)send(b.dataset.q);});
+  document.getElementById('chatClear').addEventListener('click',()=>{messages.innerHTML='';welcome();});
+  lang.addEventListener('change',()=>{drawQuick();add(WELCOME[lang.value==='mix'?'hl':lang.value],'bot');});
+  document.getElementById('chatForm').addEventListener('submit',e=>{e.preventDefault();const q=input.value;input.value='';send(q);});
+  drawQuick();
+})();
+
+</script>
+</body>
+</html>
